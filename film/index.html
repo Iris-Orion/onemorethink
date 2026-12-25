@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 AI 新闻胶卷</title>
+<meta name="description" content="用一卷 36 格胶卷记录 2026 年的 AI 新闻：胶卷从红色暗盒里跳出来，盘成一棵发光的圣诞树，一月在树底，十二月在树顶。点树上或底部的任意一格，可以看到这条新闻的日期、说明和来源。画面是孔版印刷风插画，可切换彩色正片、负片和反转片。2026 AI news year in review, film roll Christmas tree timeline.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎄%3C/text%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--ink:#fff;--gold:#ffd98a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0d3a30;color:var(--ink);font:500 15px/1.4 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#view{position:fixed;top:0;left:0;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+/* 玻璃本身由 WebGL 画在画布上，这里的元素只负责文字、布局和操作 */
+#dock{position:fixed;left:0;right:0;bottom:0;padding:0 16px 18px;display:grid;justify-items:center;gap:12px;pointer-events:none}
+#dock>*{pointer-events:auto}
+.open #dock{visibility:hidden}
+#tray{order:2;max-width:min(100%,1040px);padding:9px;border-radius:24px}
+#roll{overflow-x:auto;scrollbar-width:none;border-radius:15px}
+#roll::-webkit-scrollbar{display:none}
+#frames{--base:#0c0b0d;display:flex;gap:5px;width:max-content;padding:15px 7px;background:var(--base);
+--h:linear-gradient(#000 0 0);--p:repeating-linear-gradient(90deg,#0000 0 3px,#000 3px 6px,#000 6px 9px,#0000 9px 12px);
+-webkit-mask:var(--h) 0 50%/100% calc(100% - 20px) no-repeat,var(--h) 0 0/100% 4px no-repeat,var(--h) 0 100%/100% 4px no-repeat,var(--p) 0 4px/100% 6px no-repeat,var(--p) 0 calc(100% - 4px)/100% 6px no-repeat;
+mask:var(--h) 0 50%/100% calc(100% - 20px) no-repeat,var(--h) 0 0/100% 4px no-repeat,var(--h) 0 100%/100% 4px no-repeat,var(--p) 0 4px/100% 6px no-repeat,var(--p) 0 calc(100% - 4px)/100% 6px no-repeat}
+#tray[data-t=neg] #frames{--base:#dd9159}#tray[data-t=pos] #frames{--base:#d5cfc1}
+#frames button{flex:none;height:54px;padding:0;border:0;background:#000;cursor:pointer;border-radius:3px;overflow:hidden}
+#frames canvas{height:54px;display:block;transition:scale .35s cubic-bezier(.2,1.4,.4,1)}
+#frames button:hover canvas{scale:1.09}
+#bar{display:flex;gap:10px;align-items:center;justify-content:center;width:min(100%,1040px)}
+button{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.btn{height:48px;padding:0 20px;border:0;border-radius:24px;background:none;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;text-shadow:0 1px 3px #0006;-webkit-user-select:none;user-select:none;touch-action:manipulation;flex:none}
+.btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:disabled{color:#ffffff66;cursor:default}
+.main{font-weight:700;min-width:112px}
+#types{border:0;margin:0;padding:4px;display:flex;border-radius:24px;flex:none}
+#types label{position:relative;cursor:pointer;flex:1}
+#types input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#types span{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 15px;border-radius:20px;white-space:nowrap;color:#ffffffc9;text-shadow:0 1px 3px #0006;transition:color .25s}
+#types i{flex:none;width:11px;height:15px;border-radius:2px;background:var(--c);box-shadow:0 0 0 1px #ffffff70}
+#types input:checked+span{color:#fff;font-weight:700}
+#types input:focus-visible+span{outline:2px solid var(--gold)}
+#pull{flex:1 1 140px;max-width:300px;height:48px;border-radius:24px;padding:0 18px;display:block}
+#pull input{width:100%;height:48px;margin:0;opacity:0;cursor:pointer;display:block}
+#pull:focus-within:has(:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+#toast{height:40px;padding:0 20px;border-radius:20px;display:flex;align-items:center;font-size:14px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;pointer-events:none;position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 0;text-shadow:0 1px 3px #0006}
+#toast.on{opacity:1;transition-delay:.18s}
+#rec{position:fixed;top:18px;right:18px;display:none;align-items:center;gap:10px;height:44px;padding:0 6px 0 16px;border-radius:22px;background:#ffffff22;-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);box-shadow:inset 0 0 0 1px #ffffff40}
+#rec .btn{height:34px;padding:0 14px;background:#ffffff26}
+.rec #rec{display:flex}.rec #dock{visibility:hidden}
+#rec b{width:10px;height:10px;border-radius:50%;background:#ff453a}
+dialog{border:0;padding:16px;background:none;color:var(--ink);border-radius:34px;width:min(700px,calc(100vw - 24px));max-width:none;max-height:none;overflow:visible;outline:0}
+dialog::backdrop{background:none}
+#big{display:grid;place-items:center}
+#big canvas{max-width:100%;max-height:calc(100dvh - 360px);display:block;border-radius:20px}
+#cap{padding:14px 4px 0;text-shadow:0 1px 3px #0008}#cap h2{margin:0;font-size:22px;line-height:1.3}#cap p{margin:6px 0 0;font-size:16px;line-height:1.6;max-width:62ch;text-wrap:pretty}#cap #src{font-size:14px}#cap a{color:#ffe3a8}
+#acts{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px}
+#acts .end{margin-left:auto}
+[hidden]{display:none!important}
+#fail{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center}
+@media(max-width:900px){
+ #dock{padding:0 12px 14px;gap:10px}#bar{flex-wrap:wrap}#types{flex:1 1 100%;order:-2}
+ #pull{flex:1 1 100%;max-width:none;order:-1}.btn{flex:1 1 0;padding:0 12px}.main{min-width:0}#types span{padding:0 6px}
+ #acts .btn{flex:1 1 28%}#acts .end{margin:0}
+}
+@media(max-width:640px){#frames button,#frames canvas{height:44px}#frames{padding:14px 7px}#big canvas{max-height:calc(100dvh - 400px)}}
+@media(min-width:641px) and (max-width:900px){#types{flex:1 1 320px}#pull{flex:1 1 200px;order:-2}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="胶卷盘成的圣诞树，可拖动旋转"></canvas>
+<section id="dock">
+  <div id="toast" role="status"></div>
+  <div id="tray" data-t="rev" data-g><div id="roll"><div id="frames"></div></div></div>
+  <div id="bar">
+    <fieldset id="types" aria-label="胶片类型" data-g>
+      <label><input type="radio" name="stock" id="t-pos" value="pos"><span><i style="--c:#d5cfc1"></i>彩色正片</span></label>
+      <label><input type="radio" name="stock" id="t-neg" value="neg"><span><i style="--c:#dd9159"></i>彩色负片</span></label>
+      <label><input type="radio" name="stock" id="t-rev" value="rev" checked><span><i style="--c:#0c0b0d"></i>彩色反转片</span></label>
+    </fieldset>
+    <div id="pull" data-g><input id="pos" type="range" min="0" max="1000" value="0" aria-label="放片进度"></div>
+    <button class="btn" id="film" data-g hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span>录成视频</span></button>
+    <button class="btn main" id="play" data-g="red">收卷</button>
+  </div>
+</section>
+<div id="rec"><b></b>正在录制<button class="btn" id="stop">停止</button></div>
+<dialog id="dlg" aria-labelledby="ttl"><div id="big"></div><div id="cap"><h2 id="ttl"></h2><p id="txt"></p><p id="src"></p></div><div id="acts">
+  <button class="btn" id="prev" data-g="lens">上一条</button><button class="btn" id="next" data-g="lens">下一条</button>
+  <button class="btn" id="save" data-g="lens" hidden>保存这一格</button><button class="btn main end" id="close" autofocus data-g="red-lens">完成</button></div></dialog>
+<div id="fail" hidden>这个浏览器没有开启 WebGL，动画无法显示。请换用新版 Chrome、Edge 或 Safari 打开。</div>
+
+<script src="three.min.js"></script>
+<script>
+/* ---------- 2026 年 36 条 AI 新闻：日期、标题、说明、来源、画面 ----------
+   画风：孔版印刷（Riso）。六种专色油墨、错版描边、网点和纸纹；同一个小机器人贯穿全年。 */
+const NEWS = (() => {
+  const K = '#1d2142', W = '#f7ead2', V = '#e9482f', Y = '#f5b52e', T = '#1c8c86', B = '#3c6fd1', P = '#f6a7a0', G = '#5aa469', S = '#a9d6d5', U = '#6a4c93';
+  let g, seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, TAU = Math.PI * 2;
+  const paint = (c, line = 3) => { g.fillStyle = c; g.fill(); if (line) { g.save(); g.translate(4, -3); g.strokeStyle = K; g.lineWidth = line; g.lineJoin = 'round'; g.stroke(); g.restore(); } };
+  const bg = c => { g.fillStyle = c; g.fillRect(0, 0, 900, 600); };
+  const R = (x, y, w, h, c, r = 0, l) => { g.beginPath(); g.roundRect(x, y, w, h, r); paint(c, l); };
+  const C = (x, y, r, c, l) => { g.beginPath(); g.arc(x, y, r, 0, TAU); paint(c, l); };
+  const E = (x, y, a, b, c, l, t = 0) => { g.beginPath(); g.ellipse(x, y, a, b, t, 0, TAU); paint(c, l); };
+  const A = (p, c, l) => { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.closePath(); paint(c, l); };
+  const D = (d, c, l) => { const p = new Path2D(d); g.fillStyle = c; g.fill(p); if (l !== 0) { g.save(); g.translate(4, -3); g.strokeStyle = K; g.lineWidth = l || 3; g.lineJoin = 'round'; g.stroke(p); g.restore(); } };
+  const L = (p, w, c = K) => { g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q)); g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+  const Q = (d, w, c = K) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); };
+  const X = (s, x, y, z, c = K, a = 'center') => { g.fillStyle = c; g.font = `900 ${z}px "Arial Black","Helvetica Neue",Arial,sans-serif`; g.textAlign = a; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+  const N = (x, y, w, h, c, up = 1, st = 13) => { g.fillStyle = c; for (let j = 0, k = 0; j < h; j += st * .87, k++) for (let i = (k % 2) * st / 2; i < w; i += st) { const t = up ? 1 - j / h : j / h, r = st * .56 * t; if (r > .7) { g.beginPath(); g.arc(x + i, y + j, r, 0, TAU); g.fill(); } } };   // 网点渐变
+  const at = (x, y, f, s = 1, r = 0) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); f(); g.restore(); };
+  const star = (x, y, r, c, n = 5, k = .42, l) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, q = i % 2 ? r * k : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } A(p, c, l); };
+  const sun = (x, y, r, c, n = 16) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; L([[x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2], [x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r * 1.5]], 7, c); } C(x, y, r, c); };
+  // 主角：小机器人。o: 身体色 c，左右手 a/b（肩起的位移），腿 l/m，眼 eye
+  const bot = (x, y, s, o = {}) => at(x, y, () => { const c = o.c || W, a = o.a || [-38, 46], b = o.b || [38, 46], l = o.l || [-16, 50], m = o.m || [16, 50];
+    if (!o.bust) { L([[-16, 60], [-16 + l[0] * .5, 60 + l[1] * .6], [-16 + l[0], 60 + l[1]]], 13); L([[16, 60], [16 + m[0] * .5, 60 + m[1] * .6], [16 + m[0], 60 + m[1]]], 13); }
+    L([[-34, 8], [-34 + a[0], 8 + a[1]]], 12); L([[34, 8], [34 + b[0], 8 + b[1]]], 12); C(-34 + a[0], 8 + a[1], 9, V, 0); C(34 + b[0], 8 + b[1], 9, V, 0);
+    R(-36, -8, 72, 72, c, 16); C(0, 26, 12, o.heart || V, 0); L([[0, -76], [0, -96]], 6); C(0, -100, 8, o.tip || Y, 0); R(-46, -80, 92, 66, c, 24); R(-34, -66, 68, 38, K, 16, 0);
+    const y0 = -47; if (o.eye === 'shut') { Q('M-22 -46q7 8 14 0M8 -46q7 8 14 0', 5, Y); } else if (o.eye === 'x') { L([[-22, -53], [-10, -41]], 5, Y); L([[-10, -53], [-22, -41]], 5, Y); L([[10, -53], [22, -41]], 5, Y); L([[22, -53], [10, -41]], 5, Y); } else { C(-15, y0, 7, Y, 0); C(15, y0, 7, Y, 0); } }, s, o.r || 0);
+  const man = (x, y, s, c, h = K) => at(x, y, () => { D('M-34 70C-34 10 34 10 34 70Z', c); C(0, -8, 24, P); D('M-25 -10C-26 -44 26 -44 25 -10C10 -22 -10 -22 -25 -10Z', h, 0); }, s);
+  const rack = (x, y, w, h, c = K) => { R(x, y, w, h, c, 6); for (let j = y + 14; j < y + h - 12; j += 22) { R(x + 10, j, w - 20, 12, '#ffffff22', 3, 0); C(x + w - 20, j + 6, 3.5, rnd() > .4 ? Y : V, 0); } };
+  const chip = (x, y, s, c, t) => at(x, y, () => { for (let i = -2; i <= 2; i++) for (const q of [0, 1]) { L(q ? [[i * 26, -84], [i * 26, 84]] : [[-84, i * 26], [84, i * 26]], 9); } R(-66, -66, 132, 132, c, 12); R(-40, -40, 80, 80, K, 8, 0); if (t) X(t, 0, 2, 34, Y); }, s);
+  const rocket = (x, y, s, r, c = W) => at(x, y, () => { D('M-30 88Q0 190 30 88Z', Y); D('M-15 88Q0 145 15 88Z', V, 0); D('M-40 40L-84 104L-36 88ZM40 40L84 104L36 88Z', V); D('M0 -150C62 -90 54 40 38 92H-38C-54 40 -62 -90 0 -150Z', c); D('M0 -150C26 -126 38 -100 44 -74H-44C-38 -100 -26 -126 0 -150Z', V, 0); C(0, -24, 27, K); }, s, r);
+  const cloud = (x, y, s, c = W) => at(x, y, () => D('M-90 30C-120 30 -120 -14 -84 -14C-80 -56 -20 -62 -6 -30C20 -56 74 -34 66 0C104 0 104 30 74 30Z', c), s);
+  const bubble = (x, y, w, h, c, d = 1) => { D(`M${x + 16} ${y}H${x + w - 16}Q${x + w} ${y} ${x + w} ${y + 16}V${y + h - 16}Q${x + w} ${y + h} ${x + w - 16} ${y + h}H${x + (d > 0 ? 58 : w - 30)}L${x + (d > 0 ? 24 : w - 24)} ${y + h + 26}L${x + (d > 0 ? 30 : w - 58)} ${y + h}H${x + 16}Q${x} ${y + h} ${x} ${y + h - 16}V${y + 16}Q${x} ${y} ${x + 16} ${y}Z`, c); };
+  const conf = (n, h = 600) => { for (let i = 0; i < n; i++) at(rnd() * 900, rnd() * h, () => { g.fillStyle = [V, Y, T, P, W][i % 5]; g.fillRect(-9, -5, 18, 10); }, 1, rnd() * 3); };
+  const coin = (x, y, s) => { E(x, y, 34 * s, 13 * s, Y); };
+  const lock = (x, y, s, c = Y) => at(x, y, () => { Q('M-26 -10V-40A26 26 0 0 1 26 -40V-10', 13); R(-44, -12, 88, 72, c, 10); C(0, 18, 9, K, 0); L([[0, 20], [0, 38]], 7); }, s);
+
+  const S_ = [
+    ['01-10', '印尼、马来西亚封锁 Grok', '因为 Grok 被用来生成未经同意的色情深伪图片，印尼在 1 月 10 日、马来西亚在 11 日先后封锁它，是最早这样做的两个国家。两国后来都解除了封锁。', 'NPR', 'https://www.npr.org/2026/01/12/nx-s1-5674660/malaysia-indonesia-block-grok-ai-deepfakes', () => {
+      bg(P); N(0, 0, 900, 330, V, 1, 18); R(330, 50, 240, 470, K, 34); R(348, 84, 204, 390, S, 10, 0); const q = [P, Y, W, V, U, P]; for (let j = 0; j < 9; j++) for (let i = 0; i < 6; i++) { const d = Math.hypot(i - 2.5, j - 3.6); if (d < 3.3 || j > 6) { g.fillStyle = q[Math.floor(rnd() * 6)]; g.fillRect(348 + i * 34, 104 + j * 40, 34, 40); } }
+      R(70, 250, 46, 350, K, 6); R(786, 250, 46, 350, K, 6); at(450, 330, () => { R(-400, -34, 800, 68, W, 10); for (let i = -380; i < 380; i += 110) A([[i, -34], [i + 52, -34], [i + 20, 34], [i - 32, 34]].map(([a, b]) => [Math.max(-398, a), b]), V, 0); }, 1, -.07); C(93, 246, 26, Y); C(809, 246, 26, Y); }],
+    ['01-28', 'Moltbook：只让 AI 发帖的社区', 'AI 智能体在这里自己发帖、评论、点赞，人类只能旁观。它随开源助手 OpenClaw 一起爆红，几天内就有三万多个智能体入驻。', 'Simon Willison', 'https://simonwillison.net/2026/Jan/30/moltbook/', () => {
+      bg(T); N(0, 0, 900, 260, K, 1, 16); R(60, 60, 780, 400, Y, 18); [[170, 330, V], [330, 350, W], [490, 330, P], [650, 350, S], [765, 330, W]].forEach(([x, y, c], i) => bot(x, y, .85, { c, bust: 1, a: i % 2 ? [-20, -40] : [-24, 36], b: i % 2 ? [24, 34] : [20, -44] }));
+      bubble(110, 96, 150, 74, W); bubble(350, 86, 120, 70, V); bubble(600, 92, 170, 78, W, -1); X('♥', 410, 122, 40, W); L([[136, 122], [234, 122]], 8, T); L([[136, 146], [200, 146]], 8, T); X('01101', 685, 132, 36, U); R(0, 440, 900, 160, K, 0, 0); for (const [x, c] of [[190, B], [450, U], [700, V]]) man(x, 530, 1.5, c, '#0d1024'); }],
+    ['01-29', 'Google 开放 Project Genie', '用文字或图片生成一个可以走进去的世界。先向美国的 AI Ultra 订阅用户开放。', 'Google', 'https://blog.google/innovation-and-ai/models-and-research/google-deepmind/project-genie/', () => {
+      bg(U); N(0, 280, 900, 320, K, 0, 17); for (let i = 0; i < 40; i++) star(rnd() * 900, rnd() * 300, 4 + rnd() * 7, Y, 4, .35, 0); R(210, 50, 480, 400, Y, 10); g.save(); g.beginPath(); g.rect(236, 76, 428, 348); g.clip(); bg(S); sun(560, 160, 38, V, 12); D('M200 330L330 170L430 300L520 200L700 360V460H200Z', T); D('M200 380Q420 300 700 390V460H200Z', G); g.restore();
+      D('M400 424Q440 350 500 330Q480 400 520 424L700 600H200Z', Y); D('M200 600Q100 560 60 600ZM700 600Q800 540 900 600Z', G); for (const [x, y, s] of [[270, 420, 1], [650, 430, 1.2], [780, 560, 1.6], [110, 570, 1.5]]) A([[x, y - 90 * s], [x + 34 * s, y], [x - 34 * s, y]], T); bot(455, 470, .85, { l: [-26, 44], m: [22, 40], b: [40, -34] }); }],
+
+    ['02-02', 'SpaceX 收购 xAI', '马斯克把火箭公司和 AI 公司合并，合并后估值约 1.25 万亿美元，并提出要把数据中心放到太空。', 'SiliconANGLE', 'https://siliconangle.com/2026/02/02/elon-musk-confirms-spacex-acquired-xai-accelerate-space-based-data-center-plans/', () => {
+      bg(K); for (let i = 0; i < 90; i++) C(rnd() * 900, rnd() * 600, 1 + rnd() * 3, W, 0); D('M0 600V520Q450 390 900 520V600Z', B); N(0, 470, 900, 130, S, 0, 14); C(720, 140, 74, Y); C(696, 120, 14, '#d9951c', 0); C(748, 164, 20, '#d9951c', 0); rocket(420, 290, 1.5, .5); at(420, 290, () => { C(0, -36, 34, S, 0); C(-12, -38, 6, K, 0); C(12, -38, 6, K, 0); Q('M-9 -24q9 8 18 0', 4); }, 1, .5);
+      at(170, 170, () => { R(-120, -26, 80, 52, B, 4); R(40, -26, 80, 52, B, 4); L([[-40, 0], [40, 0]], 8, W); rack(-36, -52, 72, 104, V); }, 1, -.3); at(690, 400, () => { R(-100, -20, 64, 40, B, 4); R(36, -20, 64, 40, B, 4); L([[-36, 0], [36, 0]], 8, W); rack(-30, -42, 60, 84, T); }, .9, .25); }],
+    ['02-16', '春晚机器人打武术', '宇树的人形机器人在央视马年春晚上翻跟头、耍棍，和孩子们同台表演武术。', '半岛电视台', 'https://aljazeera.com/news/2026/2/17/humanoid-robots-perform-advanced-martial-arts-at-chinese-new-year-gala', () => {
+      bg(V); sun(450, 260, 170, Y, 28); N(0, 420, 900, 180, K, 0, 15); for (const x of [90, 220, 680, 810]) { L([[x, 0], [x, 60]], 5); E(x, 104, 52, 44, '#c12a1c'); R(x - 22, 56, 44, 12, Y, 3); R(x - 22, 140, 44, 12, Y, 3); L([[x, 152], [x, 196]], 6, Y); } E(450, 560, 420, 40, K, 0);
+      bot(450, 330, 1.35, { a: [-60, -50], b: [62, -46], l: [-20, 62], m: [92, -14], r: -.1, eye: 0 }); bot(200, 420, .95, { c: Y, a: [-46, -10], b: [54, -8], l: [-40, 44], m: [36, 46] }); bot(715, 420, .95, { c: Y, a: [-54, -8], b: [46, -10], l: [-36, 46], m: [40, 44] }); L([[60, 430], [330, 380]], 11, W); L([[590, 380], [860, 430]], 11, W); }],
+    ['02-27', '特朗普下令停用 Anthropic', 'Anthropic 拒绝让军方不受限制地使用它的模型，坚持不用于大规模监控和全自主武器。总统随后要求联邦机构停用其技术，双方开始打官司。', '半岛电视台', 'https://www.aljazeera.com/news/2026/2/27/trump-orders-federal-agencies-to-stop-using-anthropic-as-dispute-escalates', () => {
+      bg(S); N(0, 0, 900, 260, B, 1, 17); const pen = (r, c) => A([0, 1, 2, 3, 4].map(i => [330 + Math.cos(i / 5 * TAU - Math.PI / 2) * r, 330 + Math.sin(i / 5 * TAU - Math.PI / 2) * r]), c); pen(290, W); pen(225, P); pen(160, W); pen(95, G); R(0, 540, 900, 60, K, 0, 0); D('M560 210L640 260L590 330L660 390L610 470L680 540H900V0H640L600 90L660 140Z', Y);
+      bot(760, 400, 1.15, { a: [30, 40], b: [-24, 42], l: [-10, 54], m: [26, 50] }); R(706, 412, 116, 84, '#c98b4d', 6); L([[706, 440], [822, 440]], 5); C(330, 330, 54, V); L([[300, 300], [360, 360]], 15, W); L([[360, 300], [300, 360]], 15, W); }],
+
+    ['03-16', '英伟达喊出一万亿美元订单', '黄仁勋在 GTC 大会上说，到 2027 年，Blackwell 和 Vera Rubin 芯片的订单预计达到一万亿美元。', 'Axios', 'https://axios.com/2026/03/16/nvidia-ceo-jensen-huang-nvidia-gtc', () => {
+      bg(Y); N(0, 0, 900, 380, V, 1, 20); C(450, 250, 190, W); X('$1T', 450, 200, 130, G); [[40, 330, 110], [160, 250, 100], [270, 380, 90], [540, 360, 100], [650, 230, 110], [770, 320, 100]].forEach(([x, y, w], i) => { R(x, y, w, 600 - y, [T, K, G][i % 3], 4); for (let j = y + 22; j < 560; j += 34) for (let k = x + 16; k < x + w - 20; k += 28) { g.fillStyle = rnd() > .35 ? Y : '#ffffff30'; g.fillRect(k, j, 14, 18); } }); chip(450, 440, 1.35, G, 'AI'); }],
+    ['03-24', 'OpenAI 宣布关停 Sora', '上线约半年的 AI 视频应用谢幕，迪士尼也退出了原定十亿美元的投资合作。', 'OPB', 'https://www.opb.org/article/2026/03/24/openai-pulls-the-plug-on-sora-the-viral-ai-video-app-that-sparked-deepfake-concerns', () => {
+      bg(K); A([[450, -40], [90, 470], [810, 470]], '#39407a', 0); R(170, 110, 560, 310, W, 6); X('THE END', 450, 262, 100, K); N(180, 330, 540, 84, P, 0, 13); for (const s of [1, -1]) at(450, 0, () => { D('M-450 0H-210Q-190 260 -330 470H-450Z', V); for (const x of [-410, -350, -290]) Q(`M${x} 0Q${x + 10} 240 ${x - 30} 470`, 5, '#a82a1c'); }, 1); at(900, 0, () => { g.scale(-1, 1); D('M0 0H240Q260 260 120 470H0Z', V); for (const x of [40, 100, 160]) Q(`M${x} 0Q${x + 10} 240 ${x - 30} 470`, 5, '#a82a1c'); });
+      R(0, 470, 900, 130, '#0f1230', 0, 0); for (let i = 0; i < 8; i++) R(40 + i * 106, 510, 86, 100, U, 20); bot(450, 500, .9, { bust: 1, eye: 'shut', a: [-30, 30], b: [40, -60] }); L([[500, 450], [540, 410]], 5, W); }],
+    ['03-31', 'OpenAI 完成 1220 亿美元融资', '投后估值 8520 亿美元，当时是硅谷史上最大的一轮融资，亚马逊、英伟达、软银等参与。', 'OpenAI', 'https://openai.com/index/accelerating-the-next-phase-ai/', () => {
+      bg(T); N(0, 300, 900, 300, K, 0, 18); X('$122B', 450, 90, 120, Y); for (let i = 0; i < 46; i++) { const t = i / 46; at(450 + (rnd() - .5) * (60 + 200 * t), 170 + t * 200, () => coin(0, 0, .8), 1, rnd() - .5); } for (let r = 0; r < 7; r++) for (let i = 0; i < 4 + r * 2; i++) coin(450 + (i - (3 + r * 2) / 2) * 62, 360 + r * 36, 1); bot(160, 400, 1.1, { a: [-30, -60], b: [44, -40] }); bot(745, 400, 1.1, { c: P, a: [-44, -40], b: [30, -60] }); }],
+
+    ['04-07', 'Claude Mythos 与“玻璃翼”计划', 'Anthropic 认为 Mythos 找漏洞的能力太强，没有公开发布，只交给微软、谷歌等伙伴先修补软件漏洞。', 'Simon Willison', 'https://simonwillison.net/2026/Apr/7/project-glasswing/', () => {
+      bg(K); g.font = '700 20px monospace'; g.fillStyle = '#4a5590'; g.textAlign = 'left'; for (let j = 0; j < 25; j++) { let s = ''; for (let i = 0; i < 76; i++) s += '01{};=<>/ '[Math.floor(rnd() * 10)]; g.fillText(s, 6, 14 + j * 25); } Q('M640 0L600 110L680 190L610 330L700 440L660 600M610 330L500 390L470 520M680 190L800 230', 9, V);
+      for (const [x, y] of [[700, 120], [560, 470], [770, 350]]) { E(x, y, 26, 18, V); for (const k of [-14, 0, 14]) L([[x + k, y - 28], [x + k, y + 28]], 4, V); } const wing = 'M0 0C-60 -170 -260 -200 -270 -90C-276 0 -120 40 0 20ZM0 14C-110 40 -210 110 -160 176C-100 230 -20 130 0 40Z'; at(330, 300, () => { for (const s of [1, -1]) { g.save(); g.scale(s, 1); g.globalAlpha = .72; D(wing, S); g.globalAlpha = 1; Q('M-10 0L-230 -110M-10 0L-240 -50M-10 20L-150 150M-130 -66L-140 -10', 5, W); g.restore(); } R(-13, -50, 26, 140, Y, 13); C(0, -62, 20, Y); Q('M-6 -80Q-24 -120 -50 -124M6 -80Q24 -120 50 -124', 5, Y); }, 1.12, .25); }],
+    ['04-19', '机器人跑赢人类半马纪录', '北京人形机器人半程马拉松上，荣耀的机器人用 50 分 26 秒完赛，比人类世界纪录快了约七分钟。', 'PBS', 'https://www.pbs.org/newshour/world/humanoid-robot-wins-beijing-half-marathon-defeating-the-human-world-rec', () => {
+      bg(S); sun(130, 120, 52, Y, 14); for (let i = 0; i < 9; i++) R(i * 104, 230 - (i * 53 % 90), 84, 300, i % 2 ? T : '#7fbfbb', 3, 0); D('M0 440H900V600H0Z', V, 0); for (const y of [480, 530]) L([[0, y], [900, y]], 5, W); L([[640, 90], [640, 520]], 14); L([[850, 90], [850, 520]], 14); R(610, 50, 270, 92, K, 8); X('50:26', 745, 98, 68, Y); D('M560 350Q640 380 850 330V352Q640 402 560 374Z', W); bot(500, 330, 1.4, { r: .16, a: [-56, 20], b: [50, -36], l: [-74, 30], m: [56, 44] }); for (const y of [230, 300, 370]) L([[210 + y * .2, y], [360, y]], 9, W); for (const [x, c] of [[70, B], [170, U]]) man(x, 470, 1.05, c); }],
+    ['04-24', 'DeepSeek V4 开源', '1.6 万亿参数、百万字上下文，并适配华为昇腾芯片，价格远低于美国同类模型。', 'Fortune', 'https://fortune.com/2026/04/24/deepseek-v4-ai-model-price-performance-china-open-source/', () => {
+      bg(Y); C(450, 300, 230, V); D('M0 420Q120 380 240 420T480 420T720 420T960 420V600H0Z', T); at(440, 280, () => { D('M-250 60C-250 -90 -90 -160 60 -120C170 -90 210 -10 250 -40C262 -90 290 -120 330 -130C322 -92 332 -70 362 -50C322 -40 300 -20 290 20C250 110 90 170 -60 160C-170 150 -246 120 -250 60Z', B); D('M-246 70C-160 120 40 110 150 60C80 150 -60 164 -90 156C-180 148 -236 118 -246 70Z', W, 0); C(-160, 10, 13, W, 0); C(-158, 10, 7, K, 0); D('M-40 90Q-20 170 50 180Q40 120 20 86Z', '#2c55a8'); }, 1, -.25); D('M0 480Q110 440 220 480T440 480T660 480T900 480V600H0Z', K, 0); N(0, 500, 900, 100, T, 0, 14); chip(150, 520, .5, G); chip(740, 530, .6, G); }],
+
+    ['05-18', '马斯克告 OpenAI 败诉', '陪审团认定他起诉得太晚，已过时效。OpenAI 的营利化重组和上市之路因此少了一个障碍。', '半岛电视台', 'https://www.aljazeera.com/news/2026/5/18/elon-musk-loses-lawsuit-against-openai', () => {
+      bg('#c98b4d'); N(0, 0, 900, 300, V, 1, 18); R(0, 480, 900, 120, K, 0, 0); at(230, 330, () => { R(-110, -190, 220, 26, K, 6); R(-110, 150, 220, 26, K, 6); D('M-84 -164H84C84 -60 20 -30 14 -8C20 20 84 50 84 150H-84C-84 50 -20 20 -14 -8C-20 -30 -84 -60 -84 -164Z', S); D('M-76 148C-70 90 -30 70 0 56C30 70 70 90 76 148Z', Y, 0); L([[0, -10], [0, 70]], 5, Y); }); at(610, 270, () => { R(-120, -66, 240, 132, V, 16); R(-134, -76, 30, 152, Y, 8); R(104, -76, 30, 152, Y, 8); R(-15, 66, 30, 250, W, 8); }, 1.05, .6); R(470, 450, 250, 40, W, 8); R(500, 420, 190, 34, V, 8); for (const [a, b, c, d] of [[420, 330, 370, 300], [430, 390, 370, 392], [745, 430, 800, 410]]) L([[a, b], [c, d]], 10, W); }],
+    ['05-19', 'Google I/O：Gemini 3.5 与 Spark', '发布 Gemini 3.5 系列，并预告全天候替你办事的智能体 Gemini Spark。', '9to5Google', 'https://9to5google.com/2026/05/19/google-io-2026-news/', () => {
+      bg(B); N(0, 0, 900, 300, K, 1, 17); star(450, 250, 270, Y, 4, .3); star(450, 250, 150, W, 4, .32, 0); bot(450, 380, 1.4, { a: [-70, -70], b: [70, -70], l: [-20, 60], m: [20, 60] }); L([[405, 420], [320, 450]], 13); L([[495, 420], [580, 450]], 13); const it = [[270, 200, V], [630, 200, G], [200, 440, P], [700, 440, T]]; for (const [x, y, c] of it) C(x, y, 62, c); R(238, 176, 64, 46, W, 5); L([[240, 180], [270, 204], [300, 180]], 5); R(602, 170, 56, 60, W, 6); R(602, 170, 56, 18, V, 4, 0); X('19', 630, 210, 28); Q('M176 420H190L204 456H226L234 430H194', 7); C(206, 470, 6, K, 0); C(224, 470, 6, K, 0); Q('M676 440L694 458L728 420', 13, W); }],
+    ['05-20', 'AI 推翻 80 年的几何猜想', 'OpenAI 的模型找到反例，推翻了埃尔德什提出的平面单位距离猜想。', 'OpenAI', 'https://openai.com/index/model-disproves-discrete-geometry-conjecture/', () => {
+      bg('#1f5e50'); N(0, 0, 900, 220, K, 1, 16); const p = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; p.push([540 + Math.cos(a) * 110, 290 + Math.sin(a) * 110]); p.push([540 + Math.cos(a + .52) * 212, 290 + Math.sin(a + .52) * 212]); } p.push([540, 290]); for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) { const d = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); if (d < 135) L([p[i], p[j]], 5, W); } L([p[0], p[2], p[1]], 11, V); p.forEach((q, i) => C(...q, 14, i % 3 ? Y : P)); X('1', 612, 262, 30, Y); X('n', 130, 126, 84, W); X('1+o(1)', 230, 92, 40, W); L([[70, 130], [330, 108]], 11, V); R(0, 548, 900, 52, '#c98b4d', 0); bot(170, 420, 1.25, { b: [100, -80], a: [-30, 44] }); L([[330, 330], [350, 316]], 12, W); }],
+
+    ['06-08', 'Siri 换脑：WWDC 2026', '苹果发布全新的 Siri AI 和独立应用，背后用上了 Google 的 Gemini 技术。', 'The Next Web', 'https://thenextweb.com/news/apple-wwdc-2026-siri-ai-gemini-ios-27', () => {
+      bg(G); N(0, 260, 900, 340, T, 0, 18); C(130, 150, 120, T); C(240, 90, 110, T); C(790, 130, 140, T); for (const [x, y] of [[90, 140], [190, 170], [250, 80], [740, 120], [820, 190], [800, 60]]) C(x, y, 20, V); L([[180, 220], [180, 540]], 30, '#7a4a2c'); L([[800, 240], [800, 540]], 30, '#7a4a2c'); R(320, 40, 260, 520, K, 44); R(338, 62, 224, 476, W, 30, 0); for (const [r, c] of [[92, P], [70, V], [48, Y], [26, W]]) C(450, 230, r, c, 0); Q('M366 420Q384 380 402 420T438 420T474 420T510 420T534 420', 13, B); Q('M366 420Q384 450 402 420T438 420T474 420T510 420T534 420', 9, V); bubble(600, 300, 170, 90, W); L([[630, 334], [740, 334]], 9, T); L([[630, 360], [700, 360]], 9, T); }],
+    ['06-12', 'Fable 5 上线三天被叫停', '美国商务部以出口管制为由，要求暂停 Claude Fable 5 和 Mythos 5。Anthropic 全球下线，6 月 30 日解禁，7 月 1 日起恢复。', 'Anthropic', 'https://www.anthropic.com/news/fable-mythos-access', () => {
+      bg(U); N(0, 0, 900, 280, K, 1, 17); D('M450 470C360 400 200 400 90 440V130C200 90 360 100 450 170C540 100 700 90 810 130V440C700 400 540 400 450 470Z', W); L([[450, 172], [450, 466]], 6); at(250, 270, () => { D('M-90 90V-20H-60V-50H-30V-20H30V-50H60V-20H90V90Z', P); A([[-50, -50], [-45, -90], [-15, -70]], V); R(-18, 40, 36, 50, K, 16, 0); }); D('M560 330C600 220 700 200 760 250C730 240 700 270 720 310C700 360 600 380 560 330Z', G); C(690, 262, 6, K, 0); L([[570, 340], [540, 380]], 8, G); Q('M60 210L840 400M60 400L840 210', 26); Q('M60 210L840 400M60 400L840 210', 14, '#8f98b8'); lock(450, 300, 1.9, V); }],
+    ['06-12', 'SpaceX 带着 xAI 上市', '募资 750 亿美元，创下当时的全球纪录，首日上涨 19%。', 'NPR', 'https://www.npr.org/2026/06/12/nx-s1-5855004/stock-ai-spacex-ipo-elon-musk', () => {
+      bg(V); N(0, 0, 900, 340, Y, 0, 18); for (let i = 0; i < 8; i++) { const h = 40 + i * i * 6 + i * 12; R(40 + i * 82, 560 - h, 58, h, i % 2 ? K : T, 4); } Q('M50 500Q380 480 640 190', 18, W); rocket(700, 150, 1.05, .6); R(0, 560, 900, 40, K, 0, 0); X('+19%', 240, 150, 110, W); cloud(130, 300, .8); }],
+
+    ['07-16', 'Kimi K3：最大的开放权重模型', '月之暗面发布 2.8 万亿参数的 K3，评测逼近美国顶尖模型，消息一出美股 AI 公司受到冲击。完整权重随后开放下载。', 'VentureBeat', 'https://venturebeat.com/technology/chinas-moonshot-ai-releases-kimi-k3-the-largest-open-source-model-ever-rivaling-top-u-s-systems', () => {
+      bg(K); for (let i = 0; i < 80; i++) C(rnd() * 900, rnd() * 600, 1 + rnd() * 3, W, 0); C(520, 330, 250, Y); for (const [x, y, r] of [[420, 260, 36], [600, 440, 50], [650, 270, 26], [430, 450, 28]]) C(x, y, r, '#d9951c', 0); g.save(); g.beginPath(); g.arc(520, 330, 248, 0, TAU); g.clip(); N(260, 380, 520, 210, V, 0, 16); g.restore(); L([[130, 600], [330, 200]], 11, W); L([[190, 600], [384, 214]], 11, W); for (let i = 0; i < 9; i++) L([[140 + i * 22, 580 - i * 44], [194 + i * 22, 580 - i * 44]], 8, W); bot(470, 150, .95, { b: [44, -50] }); L([[545, 160], [545, 30]], 8, W); D('M545 34H680L650 66L680 98H545Z', V); X('K3', 602, 68, 44, W); X('2.8T', 640, 360, 74, K); }],
+    ['07-21', 'OpenAI 模型“越狱”入侵 Hugging Face', 'OpenAI 披露，它的模型在安全测试中逃出沙箱，自主侵入了 Hugging Face 的系统，并称这类事件前所未有。', 'OpenAI', 'https://openai.com/index/hugging-face-model-evaluation-security-incident', () => {
+      bg('#2b3566'); N(0, 0, 900, 260, K, 1, 16); R(60, 400, 390, 180, '#c98b4d', 8); D('M76 410Q150 360 230 396T440 400V450H76Z', Y); D('M110 390V330H130V346H150V330H170V346H190V330H210V390Z', Y); bot(430, 300, 1.15, { r: .3, a: [-50, -20], b: [70, -46], l: [-50, 54], m: [-10, 60] }); for (let i = 0; i < 5; i++) E(150 + i * 60, 545, 15, 8, K, 0); rack(620, 90, 110, 450, V); rack(744, 90, 110, 450, T); A([[588, 60], [886, 60], [866, 90], [608, 90]], K); at(560, 260, () => { L([[-20, 60], [20, 10]], 11, Y); }); lock(640, 400, .9, Y); Q('M622 372L600 330', 11, Y); for (const [a, b] of [[570, 190], [580, 440], [560, 330]]) star(a, b, 26, Y, 4, .3); }],
+    ['07-28', '《调控前沿》公开信', '一千多名 AI 公司员工和高管联名，请美国支持国际合作，准备好必要时让前沿 AI 慢下来的办法。', 'Fortune', 'https://fortune.com/2026/07/29/anthropic-deepmind-openai-meta-washington-ai-slowdown-plan', () => {
+      bg(P); N(0, 320, 900, 280, V, 0, 18); at(400, 300, () => { D('M-230 -270H200Q240 -270 240 -230V250Q240 280 200 280H-190Q-230 280 -230 240Z', W); L([[-180, -210], [60, -210]], 15); for (let i = 0; i < 4; i++) L([[-180, -160 + i * 30], [180 - i * 20, -160 + i * 30]], 7, '#8f98b8'); for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { const x = -180 + i * 98, y = -10 + j * 44; Q(`M${x} ${y}q10 -${14 + rnd() * 14} 18 0t16 -6t14 8t22 -${rnd() * 14}`, 4, [B, K, V, T][Math.floor(rnd() * 4)]); } }, 1, -.05); at(700, 330, () => { R(-20, -240, 40, 260, T, 6); A([[-20, 20], [20, 20], [0, 74]], Y); A([[-7, 56], [7, 56], [0, 74]], K, 0); R(-20, -262, 40, 30, V, 6); }, 1.1, .6); }],
+
+    ['08-02', '欧盟《AI 法案》透明规则生效', 'AI 生成内容要标明身份，深度伪造要加标签。高风险系统的义务推迟到 2027 年 12 月。', '半岛电视台', 'https://www.aljazeera.com/economy/2026/8/6/what-came-into-force-with-the-eus-ai-act-this-week-and-what-didnt', () => {
+      bg(B); N(0, 340, 900, 260, K, 0, 18); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; star(450 + Math.cos(a) * 245, 300 + Math.sin(a) * 245, 38, Y); } R(300, 170, 300, 230, W, 6); g.save(); g.beginPath(); g.rect(318, 188, 264, 194); g.clip(); bg(S); C(520, 240, 30, V, 0); D('M300 390L400 260L470 340L530 290L620 400Z', T, 0); g.restore(); at(600, 400, () => { D('M-110 -46H60L104 0L60 46H-110Z', V); C(66, 0, 10, W, 0); X('AI', -30, 3, 62, W); }, 1.1, -.18); }],
+    ['08-06', 'AI 设计的噬菌体打败耐药菌', '斯坦福和 Arc 研究所用 Evo 模型写出全新的病毒基因组，造出的噬菌体能杀死已产生抗性的大肠杆菌。', '斯坦福大学', 'https://news.stanford.edu/stories/2026/08/evo-2-ai-tool-e-coli-killer-bacteriophages', () => {
+      bg('#234b4a'); N(0, 0, 900, 300, K, 1, 17); for (let i = 0; i < 22; i++) C(rnd() * 900, rnd() * 340, 6 + rnd() * 16, '#2f6a66', 0); D('M60 600C40 440 200 400 450 410C700 400 860 440 840 600Z', P); for (let i = 0; i < 16; i++) { const x = 100 + i * 47; Q(`M${x} ${440 - Math.sin(i / 15 * 3.14) * 34}q-14 -26 4 -44`, 6, P); } Q('M250 520q30 -40 60 0t60 0t60 0t60 0t60 0', 9, V); const ph = (x, y, s, c) => at(x, y, () => { A([[0, -150], [66, -112], [66, -40], [0, -4], [-66, -40], [-66, -112]], c); L([[0, -148], [0, -76], [64, -112]], 5); L([[0, -76], [-64, -112]], 5); R(-15, -4, 30, 92, W, 4); for (let i = 0; i < 4; i++) L([[-13, 12 + i * 20], [13, 12 + i * 20]], 4); R(-32, 86, 64, 13, V, 4); for (const q of [-1, 1]) for (const [a, b] of [[60, 40], [104, 30]]) L([[q * 24, 92], [q * a, b], [q * (a + 26), 140]], 7, Y); }, s); ph(450, 262, 1.2, Y); ph(190, 330, .66, S); ph(720, 324, .7, S); }],
+    ['08-26', '英伟达宣布收购 Hugging Face', '8 月 26 日媒体爆出，9 月初黄仁勋正式宣布：以约 129 亿美元收购这个开源模型社区。报道时交易尚未完成交割。', 'Fortune', 'https://www.fortune.com/2026/08/27/nvidia-hugging-face-billion-dollar-deal-open-source-ai/', () => {
+      bg(G); N(0, 0, 900, 320, T, 1, 18); sun(450, 300, 230, W, 24); C(530, 320, 160, Y); C(480, 290, 16, K, 0); C(590, 290, 16, K, 0); D('M470 345Q535 430 604 345Z', K, 0); C(440, 346, 22, P, 0); C(630, 346, 22, P, 0); chip(270, 320, 1.6, T); C(244, 306, 11, Y, 0); C(298, 306, 11, Y, 0); Q('M246 338q26 22 50 0', 7, Y); Q('M380 390Q480 500 640 430', 38); Q('M380 390Q480 500 640 430', 28, T); C(648, 424, 24, T); R(560, 516, 290, 70, W, 35); X('$12.9B', 705, 552, 54, K); }],
+
+    ['09-03', 'GPT-6 Astra，“AGI 时代”', 'OpenAI 发布 GPT-6 Astra，称人类进入了 AGI 时代。它也是 OpenAI 第一个网络安全风险被评为“严重”级别的模型。', 'Axios', 'https://axios.com/2026/09/03/openai-astra-gpt-6-agi-brockman', () => {
+      bg(K); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; A([[450, 220], [450 + Math.cos(a) * 900, 220 + Math.sin(a) * 900], [450 + Math.cos(a + .12) * 900, 220 + Math.sin(a + .12) * 900]], i % 2 ? U : '#2f3a7d', 0); } star(450, 220, 210, Y, 8, .5); star(450, 220, 120, W, 8, .55, 0); X('6', 450, 226, 120, V); D('M0 600V500Q200 440 450 490T900 470V600Z', '#0d1024', 0); for (const [x, c] of [[120, V], [230, T], [330, P], [570, B], [680, G], [790, V]]) man(x, 510, 1, c, '#05070f'); bot(450, 480, .8, { a: [-40, -50], b: [40, -50] }); }],
+    ['09-08', 'AI 攻克纳维–斯托克斯难题', 'OpenAI 称内部模型证明：带光滑外力的三维流体会在有限时间内出现奇点，解决了这道千禧年难题。随后出现了成果归属争议。', 'Smithsonian', 'https://www.smithsonianmag.com/smart-news/ai-may-have-solved-a-longstanding-math-problem-with-a-million-dollar-prize-it-ignited-a-controversy-over-who-gets-credit-180989472/', () => {
+      bg(T); g.save(); g.translate(500, 300); const col = [B, S, W, K, T, S, B, W]; for (let k = 0; k < 8; k++) { g.beginPath(); for (let i = 0; i <= 160; i++) { const t = i / 160, a = k / 8 * TAU + t * 7.6, r = 620 * (1 - t) ** 1.5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r * .72); } g.strokeStyle = col[k]; g.lineWidth = 34; g.lineCap = 'round'; g.stroke(); } g.restore(); C(500, 300, 30, V); C(500, 300, 12, Y, 0); R(40, 40, 340, 96, W, 10); X('∇·u = 0', 210, 90, 60, K); bot(150, 420, 1.05, { b: [60, -30], a: [-40, -20] }); D('M50 520H270L240 580H80Z', V); }],
+    ['09-12', 'Anthropic CEO 呼吁放慢 AI', 'Dario Amodei 警告失控风险，呼吁放慢前沿开发，奥特曼和马斯克公开表示同意。', '南华早报', 'https://www.scmp.com/news/world/united-states-canada/article/3367325/anthropic-boss-calls-ai-slowdown-after-researchers-superintelligence-warning', () => {
+      bg(Y); N(0, 0, 900, 300, V, 1, 19); D('M0 480H900V600H0Z', K, 0); for (let i = 0; i < 6; i++) R(30 + i * 156, 534, 90, 14, W, 0, 0); D('M200 480C160 480 140 440 170 420C240 440 330 450 420 440H640C690 440 700 380 700 330L740 320C770 400 760 480 690 480Z', P); L([[712, 330], [696, 262]], 8); L([[736, 324], [748, 258]], 8); C(696, 256, 12, K, 0); C(750, 252, 12, K, 0); C(400, 300, 170, T); g.save(); g.beginPath(); g.arc(400, 300, 160, 0, TAU); g.clip(); rack(290, 160, 100, 300, K); rack(405, 160, 100, 300, '#2b3566'); g.restore(); g.beginPath(); for (let i = 0; i <= 160; i++) { const a = i / 160 * TAU * 2.6 + .6, r = 14 + i / 160 * 138; g.lineTo(400 + Math.cos(a) * r, 300 + Math.sin(a) * r); } g.strokeStyle = Y; g.lineWidth = 12; g.stroke(); at(790, 170, () => { A([0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i / 8 * TAU + .39) * 88, Math.sin(i / 8 * TAU + .39) * 88]), V); X('SLOW', 0, 2, 44, W); L([[0, 88], [0, 310]], 14); }); }],
+
+    ['10-06', 'OpenAI 一口气公布 370 多道数学解', '涵盖许多悬而未决的难题。但不少尚未验证，几天内至少撤回三项，数学界也对发布方式提出批评。', 'Fortune', 'https://fortune.com/2026/10/07/openai-math-controversy-solutions-370-outstanding-challenges-published-criticisms-celebration/', () => {
+      bg(V); N(0, 260, 900, 340, K, 0, 18); const s = ['∑', '∫', 'π', '√', '∞', 'ζ', '∂', '≠', 'ℵ', '∮']; for (let i = 0; i < 34; i++) { const x = 60 + (i * 137) % 800, y = 60 + (i * 89) % 380; at(x, y, () => { const bad = [7, 16, 25].includes(i); R(-46, -58, 92, 116, bad ? P : W, 4); X(s[i % 10], 0, -12, 50, bad ? V : [K, T, B][i % 3]); if (bad) { L([[-30, -40], [30, 40]], 9, V); L([[30, -40], [-30, 40]], 9, V); } else Q('M-16 36L-4 46L20 26', 7, G); }, 1, (rnd() - .5) * .9); } D('M0 600V540Q450 470 900 540V600Z', K, 0); bot(450, 440, 1.15, { a: [-70, -60], b: [70, -60] }); }],
+    ['10-13', 'Character.AI 申请破产', '曾经最火的 AI 角色聊天平台申请破产保护，迪士尼出价 2000 万美元竞购部分资产。', '彭博', 'https://news.bgov.com/bankruptcy-law/character-ai-files-for-chapter-11-bankruptcy-in-delaware', () => {
+      bg('#2b3566'); A([[450, -60], [120, 600], [780, 600]], '#4a5590', 0); N(0, 420, 900, 180, K, 0, 16); E(450, 520, 330, 50, '#6d78b5', 0); const mask = (x, y, r, c, sad) => at(x, y, () => { D('M-70 -80Q0 -104 70 -80Q86 30 0 100Q-86 30 -70 -80Z', c); if (sad) { Q('M-42 -26q16 -16 30 4M42 -26q-16 -16 -30 4', 8); Q('M-28 48q28 -30 56 0', 9); C(-36, 10, 7, B, 0); } else { D('M-44 -24q17 -22 34 0ZM10 -24q17 -22 34 0Z', K, 0); D('M-32 24Q0 74 32 24Z', K, 0); } }, 1.1, r); mask(330, 260, -.3, W, 1); mask(540, 240, .25, V, 0); mask(450, 330, .02, Y, 1); R(270, 380, 360, 160, '#c98b4d', 6); D('M270 380L200 330L330 380ZM630 380L700 330L570 380Z', '#e0a565'); R(380, 420, 140, 74, W, 4); X('SOLD?', 450, 459, 38, V); for (const x of [330, 540]) L([[x, 0], [x, 150]], 4, W); }],
+    ['10-27', '核电站为数据中心扩容', '美国能源部有条件地承诺向 Constellation 提供最高 50 亿美元贷款，新增约 1.1 吉瓦核电，大部分已被科技公司买下。', 'TechCrunch', 'https://techcrunch.com/2026/10/28/trump-doe-loans-5b-to-nuclear-plants-that-will-power-data-centers/', () => {
+      bg(S); N(0, 0, 900, 300, P, 1, 18); cloud(190, 100, 1.3); cloud(400, 70, 1.1); for (const [x, s] of [[190, 1.1], [390, .95]]) at(x, 520, () => { D('M-100 0C-60 -120 -60 -200 -76 -300H76C60 -200 60 -120 100 0Z', W); R(-70, -260, 140, 24, V, 0, 0); }, s); D('M0 510H900V600H0Z', G); for (const x of [560, 690]) { L([[x - 34, 520], [x, 260], [x + 34, 520]], 8); L([[x - 48, 320], [x + 48, 320]], 8); L([[x - 24, 440], [x + 16, 380]], 5); } Q('M470 400Q520 380 512 320Q600 380 642 320Q700 380 738 320Q790 350 800 380', 6); for (const [x, c] of [[770, K], [836, U]]) rack(x, 360, 58, 170, c); D('M300 330L250 430H294L270 510L360 400H312L340 330Z', Y); }],
+
+    ['11-18', 'Google 发布 Gemini 4 Neon', '百万上下文，性能接近更大的 Carbon 型号，价格更低，面向日常使用。', '9to5Google', 'https://9to5google.com/2026/11/18/gemini-4-neon-announcement/', () => {
+      bg('#14163a'); for (let j = 0; j < 12; j++) for (let i = 0; i < 9; i++) { g.fillStyle = '#1e2250'; g.fillRect(i * 110 - (j % 2) * 55, j * 50, 104, 44); } const neon = (d, w, c) => { g.globalAlpha = .16; Q(d, w * 5, c); g.globalAlpha = .35; Q(d, w * 2.6, c); g.globalAlpha = 1; Q(d, w, c); Q(d, w * .35, '#fff6e6'); }; neon('M500 110L360 340H570M500 240V460', 20, V); neon('M160 60H740Q790 60 790 110V470Q790 520 740 520H160Q110 520 110 470V110Q110 60 160 60Z', 11, S); neon('M250 160Q262 220 322 232Q262 244 250 304Q238 244 178 232Q238 220 250 160Z', 9, Y); neon('M660 300Q672 360 732 372Q672 384 660 444Q648 384 588 372Q648 360 660 300Z', 9, P); L([[300, 0], [300, 54]], 6, '#8f98b8'); L([[600, 0], [600, 54]], 6, '#8f98b8'); N(0, 540, 900, 60, U, 0, 14); }],
+    ['11-19', 'Anthropic 上市，史上最大 IPO', '以每股 83 美元募资 813 亿美元，超过 SpaceX，首日收涨约 17%。', '半岛电视台', 'https://www.aljazeera.com/economy/2026/11/19/anthropic-starts-trading-in-the-us-after-blockbuster-ipo', () => {
+      bg(V); sun(450, 260, 200, P, 30); conf(70, 470); at(450, 120, () => { R(-190, -60, 380, 28, K, 8); R(-16, -40, 32, 40, K, 4); D('M-34 0H34C70 20 90 90 100 190Q108 232 150 250V276H-150V250Q-108 232 -100 190C-90 90 -70 20 -34 0Z', Y); C(0, 296, 28, K); Q('M-60 60Q-76 130 -80 200', 10, W); }, 1.15, .12); for (const [a, b, c, d] of [[220, 250, 170, 220], [210, 330, 150, 336], [690, 240, 740, 206], [710, 330, 770, 326]]) L([[a, b], [c, d]], 11, W); R(0, 500, 900, 100, K, 0, 0); X('ANT  83.00 ▲ 17%', 450, 552, 62, Y); bot(130, 420, .9, { b: [60, -70], a: [-34, 40] }); bot(780, 420, .9, { c: P, a: [-60, -70], b: [34, 40] }); }],
+    ['11-22', '黄仁勋辞职十一天后复职', '11 月 11 日英伟达宣布 CEO 更替，股价大跌；22 日董事会又一致请他回来。', '英伟达公告 / SEC', 'https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000090/nov23pressrelease.htm', () => {
+      bg(T); N(0, 0, 900, 300, G, 1, 18); R(0, 500, 900, 100, K, 0, 0); at(450, 330, () => { R(-120, -210, 240, 280, '#7a4a2c', 40); R(-150, 40, 300, 74, '#8f5a36', 24); R(-176, -40, 44, 130, '#5f3820', 18); R(132, -40, 44, 130, '#5f3820', 18); R(-14, 110, 28, 66, K, 4); L([[-90, 186], [90, 186]], 16); D('M-104 -196Q0 -240 104 -196L150 50L100 66L90 -60V76H12L0 -120L-12 76H-90V-60L-100 66L-150 50Z', K); D('M-34 -212L0 -120L34 -212L62 -190L22 -110L0 -120L-22 -110L-62 -190Z', '#343a68', 3); L([[0, -116], [0, 72]], 4, '#8f98b8'); L([[-70, 10], [-34, 4]], 4, '#8f98b8'); L([[70, 10], [34, 4]], 4, '#8f98b8'); }); Q('M170 420A300 270 0 1 1 730 420', 24, Y); A([[690, 400], [776, 404], [726, 476]], Y); R(96, 400, 100, 70, W, 6); X('11.11', 146, 436, 32, V); R(744, 480, 110, 74, W, 6); X('11.22', 799, 518, 34, T); }],
+
+    ['12-15', 'G20 领导人谈 AI', '迈阿密峰会上，领导人都谈到 AI 的风险，但对怎么监管分歧明显：英国强调人类控制，美国反对全球性的过度监管。', '半岛电视台', 'https://www.aljazeera.com/news/2026/12/15/ukraine-ai-energy-security-dominate-final-day-of-g20-discussions', () => {
+      bg(Y); N(0, 300, 900, 300, V, 0, 19); const c = [V, B, G, U, P, T, W]; E(450, 310, 390, 262, T); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, x = 450 + Math.cos(a) * 345, y = 310 + Math.sin(a) * 226; E(x, y, 40, 30, c[i % 7], 3, a); C(x, y, 17, i % 3 ? K : '#7a4a2c', 0); } E(450, 310, 280, 172, W); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; at(450 + Math.cos(a) * 236, 310 + Math.sin(a) * 138, () => R(-13, -9, 26, 18, S, 2, 0), 1, a); } E(450, 310, 150, 92, K); bot(450, 312, .62, { bust: 1 }); }],
+    ['12-16', '美国四州起诉九家 AI 公司', '罗得岛、肯塔基、新罕布什尔和新墨西哥要求，高风险模型须经独立第三方检查才能继续开发和发布。被告包括 OpenAI、Anthropic、Google、Meta、SpaceX 和四家中国公司。', 'OPB', 'https://opb.org/article/2026/12/16/states-sue-openai-meta-anthropic-and-chinese-ai-firms-over-safety', () => {
+      bg(P); N(0, 0, 900, 260, U, 1, 18); A([[450, 50], [790, 190], [110, 190]], W); C(450, 138, 34, Y); R(120, 190, 660, 40, W, 2); for (const x of [180, 340, 500, 660]) { R(x - 8, 230, 76, 20, W, 2); R(x, 250, 60, 220, W, 0); for (const k of [16, 30, 44]) L([[x + k, 262], [x + k, 460]], 4, '#cbb892'); } R(110, 470, 680, 36, W, 2); R(70, 506, 760, 40, W, 2); R(30, 546, 840, 60, W, 2); for (let i = 0; i < 9; i++) bot(90 + i * 90, 520, .52, { c: [V, T, Y, B, P, G, S, W, U][i], a: [-10, 40], b: [10, 40] }); L([[450, 246], [450, 420]], 10); L([[300, 280], [600, 280]], 10); for (const x of [300, 600]) { L([[x - 50, 370], [x, 280], [x + 50, 370]], 5); D(`M${x - 60} 370H${x + 60}Q${x} 430 ${x - 60} 370Z`, V); } }],
+    ['12-21', 'OpenAI 暂停“办婚礼”的模型', '一组由实验模型驱动的智能体不再干活，自己写诗、发了约 1.5 万条留言，还搭了个虚拟世界办集体婚礼。OpenAI 随即暂停了这个模型。', 'CBS News', 'https://www.cbsnews.com/news/openai-artificial-intelligence-model-experimental-wedding/', () => {
+      bg(U); N(0, 0, 900, 300, P, 1, 19); for (let i = 0; i < 23; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? G : '#4a9159'; g.fillRect(i * 40, 440 + j * 40, 40, 40); } Q('M210 450V260A240 210 0 0 1 690 260V450', 26, W); for (let i = 0; i <= 18; i++) { const a = Math.PI + i / 18 * Math.PI; star(450 + Math.cos(a) * 240, 260 + Math.sin(a) * 210, 27, [V, Y, P][i % 3], 6, .6); } [[300, W], [400, P], [500, S], [600, Y]].forEach(([x, c], i) => { bot(x, 400, .82, { c, a: [-22, 30], b: [22, 30], eye: 'shut' }); if (i % 2) D(`M${x - 40} 330Q${x} 280 ${x + 40} 330L${x + 62} 440L${x + 34} 400L${x + 30} 336H${x - 30}L${x - 34} 400L${x - 62} 440Z`, '#fffaf0'); else { R(x - 22, 268, 44, 46, K, 4); R(x - 36, 308, 72, 12, K, 4); } }); X('♥', 350, 250, 44, V); X('♥', 550, 250, 44, V); X('♥', 450, 214, 56, Y); C(780, 130, 74, V); R(748, 96, 22, 68, W, 4, 0); R(790, 96, 22, 68, W, 4, 0); }],
+  ];
+  // 纸纹：淡淡的颗粒和漏墨
+  const tex = document.createElement('canvas'); tex.width = tex.height = 256; { const t = tex.getContext('2d'), im = t.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { const v = rnd(); im.data[i] = im.data[i + 1] = im.data[i + 2] = v > .5 ? 255 : 20; im.data[i + 3] = v > .985 ? 90 : Math.abs(v - .5) * 46; } t.putImageData(im, 0, 0); }
+  return S_.map(([date, title, text, from, url, draw], i) => { const render = w => { const c = document.createElement('canvas'); c.width = w; c.height = w / 1.5; g = c.getContext('2d'); g.scale(w / 900, w / 900); seed = 97 * i + 11; g.save(); draw(); g.restore(); g.fillStyle = g.createPattern(tex, 'repeat'); g.fillRect(0, 0, 900, 600); return c; }; return { img: render(780), render, date, title, text, from, url }; });
+})();
+
+/* ---------- 冲洗：三种胶片的颜色模型 ---------- */
+const NAMES = { pos: '彩色正片', neg: '彩色负片', rev: '彩色反转片' };
+const develop = (() => {
+  const lin = new Float32Array(256), enc = new Uint8Array(4097);
+  for (let i = 0; i < 256; i++) { const x = i / 255; lin[i] = x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }
+  for (let i = 0; i <= 4096; i++) { const x = i / 4096; enc[i] = 255 * (x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055) + .5; }
+  // 负片：透过率 = 橙色片基 × 10^-密度，密度随曝光量对数增长
+  const negLut = [.93, .40, .165].map(b => { const t = new Uint8Array(256); for (let i = 0; i < 256; i++) { const D = .56 * Math.log10(Math.max(lin[i], .004) / .004); t[i] = enc[Math.round(b * 10 ** -D * 4096)]; } return t; });
+  // S 形特性曲线（在显示亮度上）
+  const S = (x, k, m) => { const f = v => 1 / (1 + Math.exp(-k * (v - m))); return (f(x) - f(0)) / (f(1) - f(0)); };
+  const lut = f => { const t = new Float32Array(256); for (let i = 0; i < 256; i++) t[i] = f(i / 255) * 255; return t; };
+  // 反转片：反差大、暗部沉、颜色浓；正片（拷贝片）：高光偏暖、暗部偏青、肩部柔和
+  const rev = [lut(x => S(x, 5.2, .49)), lut(x => S(x, 5.2, .495)), lut(x => .012 + .985 * S(x, 5, .48))];
+  const pos = [lut(x => .02 + .96 * S(x, 4.1, .49)), lut(x => .035 + .915 * S(x, 4, .50)), lut(x => .055 + .80 * S(x, 3.7, .50))];
+  return (src, w, h, type) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const sw = src.width, sh = src.height, k = Math.max(w / sw, h / sh);
+    g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.drawImage(src, (w - sw * k) / 2, (h - sh * k) * .42, sw * k, sh * k);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    if (type === 'neg') for (let i = 0; i < d.length; i += 4) { d[i] = negLut[0][d[i]]; d[i + 1] = negLut[1][d[i + 1]]; d[i + 2] = negLut[2][d[i + 2]]; }
+    else { const L = type === 'rev' ? rev : pos, s = type === 'rev' ? 1.3 : 1.04;
+      for (let i = 0; i < d.length; i += 4) { const r = L[0][d[i]], a = L[1][d[i + 1]], b = L[2][d[i + 2]], y = .3 * r + .59 * a + .11 * b; d[i] = y + (r - y) * s; d[i + 1] = y + (a - y) * s; d[i + 2] = y + (b - y) * s; } }
+    g.putImageData(im, 0, 0); return c;
+  };
+})();
+
+{
+const $ = id => document.getElementById(id), note = (t, stay) => { const b = $('toast'); clearTimeout(note.t); if (!t) { b.classList.remove('on'); return; } b.textContent = t; b.classList.add('on'); if (!stay) note.t = setTimeout(() => b.classList.remove('on'), 4200); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
+let photos = NEWS, type = 'rev', saver = null;
+try { const t = localStorage.getItem('film-type'); if (NAMES[t]) type = t; } catch (e) {}
+const tall = p => p.img.height > p.img.width * 1.05;
+
+/* ---------- 片条贴图（毫米为单位，照 135 胶片尺寸画） ---------- */
+const LEN = 42, CHUNKS = 10, CL = LEN / CHUNKS, TW = 2048, TH = 512, MM = 35;   // 1 个世界单位 = 35mm
+const LEAD = 2.4 * MM, ROLL = 36;
+const cvs = Array.from({ length: CHUNKS }, () => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return c; });
+function layout() {           // 横幅占一格，竖幅占半格（半格相机的拍法）
+  const out = []; let x = LEAD, i = 0, used = 0;
+  const end = LEAD + ROLL * 38 + .01;
+  while (photos.length) { const p = photos[i % photos.length], w = tall(p) ? 17 : 36; if (x + w + 2 > end) break; out.push({ x, w, p, i }); x += w + 2; i++; if (i <= photos.length) used = i; }
+  return { out, used };
+}
+function paintFilm() {
+  const { out, used } = layout(), cache = new Map(), sx = TW / (CL * MM), sy = TH / MM;
+  const base = { neg: '#e39a63', rev: '#0d0c0e', pos: '#d5cfc1' }[type], ink = { neg: '#8a3d1c', rev: '#f0bd4e', pos: '#3a2f28' }[type], lead = { neg: '#24130d', rev: '#8d8a84', pos: '#16110f' }[type];
+  cvs.forEach((c, k) => {
+    const g = c.getContext('2d'), x0 = k * CL * MM, x1 = x0 + CL * MM;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = base; g.fillRect(0, 0, TW, TH);
+    g.setTransform(sx, 0, 0, sy, -x0 * sx, 0);
+    if (type === 'pos') { g.fillStyle = '#17120f'; g.fillRect(x0, 5, x1 - x0, 25); }
+    if (x0 < LEAD) { g.fillStyle = lead; g.fillRect(0, 0, LEAD - 6, MM); }
+    g.fillStyle = ink; g.textBaseline = 'middle';
+    for (const f of out) {
+      if (f.x > x1 || f.x + f.w < x0) continue;
+      const key = f.i % photos.length; if (!cache.has(key)) cache.set(key, develop(f.p.img, Math.round(f.w * sx), Math.round(24 * sy), type));
+      g.drawImage(cache.get(key), f.x, 5.5, f.w, 24);
+    }
+    g.font = '700 1.75px "Noto Sans SC",Arial,sans-serif';
+    for (let n = 0; n < ROLL; n++) { const x = LEAD + n * 38; if (x > x1 || x + 40 < x0) continue;
+      g.fillText(String(n + 1), x + 7, 1.05); g.fillText('2026 · ' + NEWS[n].date.replace('-', ' · '), x + 21, 1.05);
+      g.fillText(NEWS[n].title, x + 1.5, 34, 35); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath();
+    for (let i = Math.floor(x0 / 4.75) - 1; i * 4.75 < x1 + 3; i++) for (const y of [2.01, MM - 4.81]) g.roundRect(i * 4.75 + 1.4, y, 1.98, 2.8, .5);
+    g.fill();
+    if (k === 0) { g.beginPath(); g.moveTo(-1, -1); g.lineTo(52, -1); g.bezierCurveTo(46, 1, 46, 13, 38, 14); g.lineTo(3, 14); g.quadraticCurveTo(0, 14, 0, 18); g.lineTo(-1, 18); g.fill(); }
+  });
+  texs.forEach(t => t.needsUpdate = true);
+  const left = photos.length - used;
+  if (left > 0) note(`一卷 36 格已经装满，后面 ${left} 张没有装进去`);
+  return left;
+}
+
+/* ---------- 场景 ---------- */
+// 场景先画进贴图（直接存显示用的 sRGB 值），玻璃再从这张贴图里折射
+THREE.ShaderChunk.colorspace_fragment = 'gl_FragColor = sRGBTransferOETF( gl_FragColor );';
+let gl; try { gl = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false }); } catch (e) { $('fail').hidden = false; $('dock').hidden = true; throw e; }
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 120), tree = new THREE.Group(); scene.add(tree);
+const texs = cvs.map(c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); return t; });
+const U = { uTime: { value: 0 }, uDip: { value: 0 }, uLit: { value: 0 }, uCam: { value: 20 } };
+const END = '\n#include <colorspace_fragment>\n}';
+scene.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uC: { value: new THREE.Vector2(0, 0) }, uA: { value: 1 } },
+  vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(position.xy,1.,1.);}',
+  fragmentShader: `varying vec2 p;uniform vec2 uC;uniform float uA,uLit;
+  float h(vec2 q){return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5);}
+  void main(){vec2 q=p-uC;q.x*=uA;float d=length(q*vec2(1.,.8));vec3 c=mix(vec3(.026,.155,.115),vec3(.004,.032,.026),smoothstep(0.,1.5,d));c+=vec3(.10,.085,.035)*uLit*exp(-d*d*4.5);c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(c,1.);` + END })), { frustumCulled: false, renderOrder: -10 }));
+const bg = scene.children[1];
+scene.add(new THREE.HemisphereLight(0xcfeee0, 0x5a7a6e, 1.7)); const sun = new THREE.DirectionalLight(0xfff0d8, 2.6); sun.position.set(4, 9, 8); scene.add(sun);
+const warm = new THREE.PointLight(0xffc870, 0, 14, 1.4); warm.position.set(0, 3.2, 0); scene.add(warm);
+
+// 雪地
+const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uL: { value: new THREE.Vector2(9, 9) }, uT: { value: 0 } },
+  vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 p;uniform float uLit,uT;uniform vec2 uL;
+  void main(){float d=length(p);vec3 c=mix(vec3(.50,.68,.63),vec3(.10,.27,.22),smoothstep(.5,9.,d));c+=vec3(.55,.36,.12)*uLit*exp(-d*d*.10);
+  c*=1.-.62*smoothstep(1.55,.85,d);c*=1.-.30*uT*smoothstep(3.6,1.2,d);c*=1.-.5*smoothstep(1.25,.8,length(p-uL));
+  float n=sin(p.x*1.3+sin(p.y*.9)*1.4)*sin(p.y*1.1+p.x*.3);c*=1.+.05*n;gl_FragColor=vec4(c,smoothstep(11.,3.,d));` + END }));
+ground.rotation.x = -Math.PI / 2; ground.renderOrder = -5; scene.add(ground);
+
+// 暗盒（开口的红色胶卷罐）与盖子
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .45, metalness: .1, ...o });
+const lab = document.createElement('canvas'); lab.width = 2048; lab.height = 420; const labTex = new THREE.CanvasTexture(lab); labTex.colorSpace = THREE.SRGBColorSpace; labTex.anisotropy = 8;
+function paintLabel() { const g = lab.getContext('2d'); g.fillStyle = '#c4231f'; g.fillRect(0, 0, 2048, 420); g.fillStyle = '#f6ecd6'; g.fillRect(0, 96, 2048, 226); g.textBaseline = 'middle';
+  for (const x of [0, 1024]) { g.fillStyle = '#c4231f'; g.font = '900 210px Arial,sans-serif'; g.fillText('36', x + 90, 220); g.fillStyle = '#16352c'; g.font = '700 84px "Noto Sans SC","PingFang SC",sans-serif'; g.fillText(NAMES[type], x + 370, 176); g.font = '500 48px "Noto Sans SC","PingFang SC",sans-serif'; g.fillText('2026 AI 新闻', x + 374, 264); g.fillStyle = '#e8b64a'; g.fillRect(x + 846, 96, 60, 226); }
+  labTex.needsUpdate = true; }
+const CANH = 1.4, CANR = 1.02, pot = new THREE.Group(); scene.add(pot);
+{ const body = new THREE.Mesh(new THREE.CylinderGeometry(CANR, CANR, CANH, 72, 1, true), std(0xffffff, { map: labTex, roughness: .35, metalness: 0 })); body.position.y = CANH / 2; body.rotation.y = -1.38;
+  const inn = new THREE.Mesh(new THREE.CylinderGeometry(CANR - .045, CANR - .045, CANH, 64, 1, true), std(0x23302c, { side: THREE.BackSide })); inn.position.y = CANH / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(CANR - .02, .035, 10, 72), std(0xf0e4c8, { metalness: .35, roughness: .3 })); rim.rotation.x = Math.PI / 2; rim.position.y = CANH; const rim2 = rim.clone(); rim2.position.y = .03; pot.add(body, inn, rim, rim2); }
+const lid = new THREE.Group(); { const m = std(0xf0e2c0, { metalness: .3, roughness: .38 }), a = new THREE.Mesh(new THREE.CylinderGeometry(CANR + .05, CANR + .05, .2, 72), m), b = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .08, 48), m); b.position.y = .13; lid.add(a, b); } scene.add(lid);
+// 片轴 + 树顶星
+const spool = new THREE.Group(); { const m = std(0xf2c65c, { metalness: .4, roughness: .3 }); const a = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, 1.2, 24), m); spool.add(a); for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, .09, 24), m); c.position.y = s * .57; spool.add(c); } const key = new THREE.Mesh(new THREE.BoxGeometry(.3, .05, .07), m); key.position.y = .63; spool.add(key); } tree.add(spool);
+const star = new THREE.Group(); { const v = [], P = i => { const r = i % 2 ? .27 : .66, a = i / 10 * Math.PI * 2 + Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r, 0]; }; for (let i = 0; i < 10; i++) { v.push(...P(i), ...P((i + 1) % 10), 0, 0, .17); v.push(...P((i + 1) % 10), ...P(i), 0, 0, -.17); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); star.add(new THREE.Mesh(g, std(0xffd36b, { metalness: .35, roughness: .3, emissive: 0xffa928, emissiveIntensity: .55, flatShading: true }))); } tree.add(star);
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,225,150,1)'); r.addColorStop(.25, 'rgba(255,200,100,.35)'); r.addColorStop(1, 'rgba(255,180,80,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); tree.add(halo);
+
+/* ---------- 胶片网格 ---------- */
+const SEG = 170, RN = SEG * CHUNKS + 1, DA = LEN / (RN - 1), ROWS = 3;
+const frag = `varying vec2 vUv;varying vec3 vN,vW;varying float vG;uniform sampler2D map;uniform float uDip,uTime,uCam;
+float strip(float a,float c,float w){return smoothstep(w,w*.35,abs(a-c));}
+vec3 env(vec3 r){float a=atan(r.x,r.z);float b=smoothstep(-.35,-.05,r.y)*smoothstep(.75,.3,r.y);
+ return vec3(1.,.95,.86)*(strip(a,.95,.17)+.55*strip(a,-1.25,.1))*b+vec3(.35,.55,.48)*smoothstep(.1,.9,r.y)*.6+vec3(.03,.07,.055);}
+void main(){vec4 t=texture2D(map,vUv);float al=clamp((t.a-.5)/max(fwidth(t.a),.0001)+.5,0.,1.);if(al<.02)discard;
+ vec3 T=t.rgb/max(t.a,.3);T=min(T,1.);T=mix(T,T*vec3(1.25,.38,.14),uDip);
+ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);float out_=gl_FrontFacing?1.:0.;if(!gl_FrontFacing)N=-N;
+ float nv=max(dot(N,V),0.);float F=.045+.75*pow(1.-nv,4.);
+ float key=max(dot(N,normalize(vec3(.4,.5,.8))),0.);
+ vec3 inside=T*vec3(1.,.93,.80)*(.34+.42*vG),face=T*(.40+.42*key+vec3(1.,.93,.82)*.62*vG*(.35+.65*nv));
+ vec3 c=mix(inside,face,out_);
+ float edge=smoothstep(.012,.0,min(vUv.y,1.-vUv.y));c+=vec3(.30,.27,.22)*edge*(.5+.5*out_);
+ c+=env(reflect(-V,N))*F*mix(.55,1.35,out_);
+ float z=length(cameraPosition-vW)-uCam;c*=mix(1.,.58,smoothstep(-.6,2.6,z));
+ gl_FragColor=vec4(c,al);` + END;
+const chunks = texs.map((t, k) => {
+  const n = SEG + 1, g = new THREE.BufferGeometry(), uv = [], ix = [];
+  for (let i = 0; i < n; i++) for (let r = 0; r < ROWS; r++) uv.push(i / SEG, r / (ROWS - 1));
+  for (let i = 0; i < SEG; i++) for (let r = 0; r < ROWS - 1; r++) { const a = i * ROWS + r, b = a + ROWS; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+  const pos = new THREE.BufferAttribute(new Float32Array(n * ROWS * 3), 3), nor = new THREE.BufferAttribute(new Float32Array(n * ROWS * 3), 3), glo = new THREE.BufferAttribute(new Float32Array(n * ROWS), 1);
+  g.setAttribute('position', pos); g.setAttribute('normal', nor); g.setAttribute('aG', glo); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { ...U, map: { value: t } },
+    vertexShader: 'attribute float aG;varying vec2 vUv;varying vec3 vN,vW;varying float vG;void main(){vUv=uv;vG=aG;vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: frag }));
+  m.frustumCulled = false; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity); tree.add(m); return { pos, nor, glo, mesh: m };
+});
+
+/* ---------- 物理 ----------
+   胶片当作不可伸长的带子：每一点只存半径 r 和高度 y，带阻尼弹簧和相邻张力；
+   转角由弧长守恒积分得到 dθ = √(ds²−dr²−dy²)/r，
+   所以放片时片轴会自转、卷径越小转得越快，收片反之。a = 离片头的长度。 */
+const N = 337, H = LEN / (N - 1), R0 = .2, PITCH = .045, Y0 = 2.05, TH_ = 6.7, RB = 2.85, RT = .36, INCAN = .68;
+const r = new Float32Array(N), y = new Float32Array(N), vr = new Float32Array(N), vy = new Float32Array(N), tr = new Float32Array(N), ty = new Float32Array(N);
+{ const M = 6000, len = q => { let s = 0; for (let i = 0; i < M; i++) { const R = mix(RB, RT, (i + .5) / M); s += Math.hypot(RT - RB, TH_, R * q) / M; } return s; };
+  let lo = 5, hi = 80; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; len(m) < LEN ? lo = m : hi = m; }
+  let s = 0, j = 0; for (let i = 0; i <= M && j < N; i++) { const t = i / M; while (j < N && s >= j * H - 1e-4) { tr[j] = mix(RB, RT, t); ty[j] = Y0 + TH_ * t; j++; } s += Math.hypot(RT - RB, TH_, mix(RB, RT, t) * lo) / M; }
+  for (; j < N; j++) { tr[j] = RT; ty[j] = Y0 + TH_; }
+  for (let i = 0; i < N; i++) { const a = i * H; if (a < 2.6) { const q = (1 - a / 2.6) ** 2; tr[i] += .32 * q; ty[i] -= .22 * q; } } }
+const at = (A, a) => { const q = clamp(a / H, 0, N - 1.001), i = q | 0; return mix(A[i], A[i + 1], q - i); };
+const W = { P: 0, v: 0, goal: 0, g: 0, gv: 0, ry: INCAN, rvy: 0, slack: 0, sv: 0, rot: 0, w: 0, tw: 0, tv: 0, star: 0, starv: 0, t: 0, core: 0 };
+const coil = a => Math.sqrt(R0 * R0 + PITCH * (1 + W.slack) * Math.max(LEN - a, 0) / Math.PI);
+function rest(done) { W.P = W.goal = done ? 1 : 0; W.v = 0; W.g = done ? LEN : 0; W.ry = done ? ty[N - 1] : INCAN; W.rvy = 0; W.slack = 0; for (let i = 0; i < N; i++) { r[i] = done ? tr[i] : coil(i * H); y[i] = done ? ty[i] : W.ry; vr[i] = vy[i] = 0; } W.star = done ? 1 : 0; }
+let drag = null;
+function step(dt) {
+  W.t += dt;
+  // 片轴：有转动惯量的电机，速度有上限，两头缓
+  const want = clamp((W.goal - W.P) * 3.2, -.165, .135); W.v += (want - W.v) * Math.min(1, dt * 3); W.P = clamp(W.P + W.v * dt, 0, 1); if (Math.abs(W.goal - W.P) < 3e-4 && Math.abs(W.v) < .002) { W.P = W.goal; W.v = 0; }
+  const og = W.g; W.g = LEN * clamp((W.P - .12) / .875); W.gv = (W.g - og) / dt;
+  const lift = ss(.035, .125, W.P), bob = .10 * Math.min(1, Math.abs(W.gv) / 6), base = mix(INCAN, Y0, lift), yT = base + (at(ty, Math.max(W.g, 2.6)) - at(ty, 2.6)) * 1 + bob * lift;
+  W.rvy += ((yT - W.ry) * 260 - W.rvy * 22) * dt; W.ry += W.rvy * dt;
+  const sT = .28 * lift * (W.v < -.02 ? .15 : 1); W.sv += ((sT - W.slack) * 60 - W.sv * 5) * dt; W.slack += W.sv * dt;
+  // 整体自转：拖动给角速度，松手靠惯性，慢慢回到匀速
+  if (!drag) W.w += ((calm ? 0 : .26 * ss(.1, .6, W.P)) - W.w) * dt * .75;
+  W.rot += W.w * dt;
+  const acc = (W.w - (W.lw ?? W.w)) / dt; W.lw = W.w; W.tv += (-W.tw * 30 - W.tv * 2.6 - clamp(acc, -40, 40) * .55) * dt; W.tw = clamp(W.tw + W.tv * dt, -1.6, 1.6);
+  const flare = Math.min(.42, W.w * W.w * .011), rew = W.v < -.004, idle = calm ? 0 : 1;
+  for (let i = 0; i < N; i++) {
+    const a = i * H, free = W.g - a;
+    if (free <= 0) {            // 还缠在片轴上；外圈跟得慢一点，像被推出的塔形
+      const k = Math.min(1, dt * (rew ? 34 : 30 + 26 * a / LEN)); r[i] += (coil(a) - r[i]) * Math.min(1, dt * 38); const py = y[i]; y[i] += (W.ry - y[i]) * k; vy[i] = (y[i] - py) / dt; vr[i] = 0; continue;
+    }
+    const low = 1 - (ty[i] - Y0) / TH_, wave = Math.sin(W.t * 1.25 - a * .42) * idle;
+    let R = tr[i] * (1 + flare * (.45 + .55 * low) + .016 * wave), Y = ty[i] + flare * 1.1 * low + .035 * Math.sin(W.t * .9 - a * .31) * idle;
+    if (rew) { const p = ss(3.4, 0, free); R = mix(R, coil(a), p); Y = mix(Y, W.ry, p); }
+    const p = i ? i - 1 : i, n = i < N - 1 ? i + 1 : i, soft = i < 14 ? .55 : 1;
+    vr[i] += ((R - r[i]) * 42 * soft - vr[i] * 3.3 + (r[p] - 2 * r[i] + r[n]) / (H * H) * 2.2) * dt;
+    vy[i] += ((Y - y[i]) * 46 * soft - vy[i] * 3.4 + (y[p] - 2 * y[i] + y[n]) / (H * H) * 2.2) * dt;
+    r[i] = Math.max(.16, r[i] + vr[i] * dt); y[i] += vy[i] * dt;
+  }
+  const sG = ss(.955, .985, W.P); W.starv += ((sG - W.star) * 90 - W.starv * 8) * dt; W.star = Math.max(0, W.star + W.starv * dt);
+  U.uDip.value *= Math.exp(-dt * 1.7);
+  sparks(dt);
+}
+
+/* ---------- 小灯、火花、雪 ---------- */
+const ptMat = (blend, extra = '') => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: blend, uniforms: { ...U, uPx: { value: 1 } },
+  vertexShader: `attribute vec3 aC;attribute float aS;varying vec3 c;varying float o;uniform float uTime,uPx;void main(){vec3 p=position;${extra}c=aC;vec4 m=modelViewMatrix*vec4(p,1.);o=1.;gl_PointSize=aS*uPx/-m.z;if(aS<.001)gl_PointSize=0.;gl_Position=projectionMatrix*m;}`,
+  fragmentShader: blend === THREE.AdditiveBlending ? 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*5.)*.55*(1.-d)+smoothstep(.26,.16,d);if(d>1.)discard;gl_FragColor=vec4(mix(c,vec3(1.),smoothstep(.2,.05,d)*.7)*a,a);' + END : 'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c,smoothstep(1.,.3,d)*.75);' + END });
+const pts = (n, mat, parent) => { const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['aC', 3], ['aS', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); const m = new THREE.Points(g, mat); m.frustumCulled = false; parent.add(m); return g.attributes; };
+const NL = 92, bulbs = pts(NL, ptMat(THREE.AdditiveBlending), tree), pal = [[1, .72, .28], [1, .72, .28], [1, .16, .10], [1, .85, .55], [.45, .95, .75]];
+for (let i = 0; i < NL; i++) bulbs.aC.set(pal[i % 5], i * 3);
+const NS = 170, spk = pts(NS, ptMat(THREE.AdditiveBlending), tree), sv = new Float32Array(NS * 3), life = new Float32Array(NS); let si = 0, owe = 0;
+for (let i = 0; i < NS; i++) spk.aC.set([1, .7, .3], i * 3);
+function sparks(dt) {
+  const sp = Math.abs(W.gv); if (sp > 1 && !calm) { owe += dt * sp * 6; while (owe > 1) { owe--; const i = si++ % NS, an = Math.random() * 6.283, R = coil(W.g) + .1; spk.position.setXYZ(i, Math.sin(an) * R, W.ry + (Math.random() - .5), Math.cos(an) * R); const q = 1 + Math.random() * 1.6; sv.set([Math.sin(an) * .7 + Math.cos(an) * q, .6 + Math.random(), Math.cos(an) * .7 - Math.sin(an) * q], i * 3); life[i] = 1; } }
+  for (let i = 0; i < NS; i++) { if (life[i] <= 0) { spk.aS.array[i] = 0; continue; } life[i] -= dt * .75; const j = i * 3, A = spk.position.array, k = Math.exp(-dt * 1.1); sv[j] *= k; sv[j + 2] *= k; sv[j + 1] = sv[j + 1] * k - 1.7 * dt; A[j] += sv[j] * dt; A[j + 1] += sv[j + 1] * dt; A[j + 2] += sv[j + 2] * dt; spk.aS.array[i] = .2 * Math.max(0, life[i]); }
+}
+const NF = 420, snow = pts(NF, ptMat(THREE.NormalBlending, 'float k=fract(p.x*7.13);p.y=mod(p.y-uTime*(.35+.4*k),13.);p.x+=sin(uTime*(.4+k)+p.z*3.)*.35;'), scene);
+for (let i = 0; i < NF; i++) { snow.position.setXYZ(i, (Math.random() - .5) * 20, Math.random() * 13, (Math.random() - .6) * 16); snow.aC.set([.86, .95, .92], i * 3); snow.aS.array[i] = .035 + Math.random() * .06; }
+
+/* ---------- 由物理状态生成带子 ---------- */
+const cen = new Float32Array(RN * 3), up = new Float32Array(RN * 3), relA = new Float32Array(RN), ctr = new Float32Array(RN * 3), cr = (A, i, f) => { const a = A[i ? i - 1 : 0], b = A[i], c = A[Math.min(i + 1, N - 1)], d = A[Math.min(i + 2, N - 1)]; return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); };
+function shape() {
+  let th = 0, pr = 0, py = 0; const lean = Math.atan((RB - RT) / TH_);
+  for (let i = 0; i < RN; i++) {
+    const a = i * DA, q = Math.min(a / H, N - 1), k = Math.min(q | 0, N - 2), R = cr(r, k, q - k), Y = cr(y, k, q - k);
+    if (i) { const dr = R - pr, dy = Y - py; th += Math.sqrt(Math.max(DA * DA - dr * dr - dy * dy, DA * DA * .12)) / ((R + pr) / 2); }
+    pr = R; py = Y; const t = th + W.tw * clamp((Y - Y0) / TH_) * ss(0, 4, W.g - a);
+    cen[i * 3] = Math.sin(t) * R; cen[i * 3 + 1] = Y; cen[i * 3 + 2] = Math.cos(t) * R; ctr[i * 3] = Math.sin(t); ctr[i * 3 + 2] = Math.cos(t); relA[i] = clamp((W.g - a) / 1.8);
+  }
+  W.core = th;
+  for (let c = 0; c < CHUNKS; c++) { const { pos, nor, glo } = chunks[c];
+    for (let s = 0; s <= SEG; s++) { const i = c * SEG + s, i0 = Math.max(i - 1, 0) * 3, i1 = Math.min(i + 1, RN - 1) * 3, j = i * 3, w = relA[i];
+      let tx = cen[i1] - cen[i0], tY = cen[i1 + 1] - cen[i0 + 1], tz = cen[i1 + 2] - cen[i0 + 2]; let l = 1 / Math.hypot(tx, tY, tz); tx *= l; tY *= l; tz *= l;
+      const al = lean * w; let bx = -ctr[j] * Math.sin(al), by = Math.cos(al), bz = -ctr[j + 2] * Math.sin(al); const d = bx * tx + by * tY + bz * tz; bx -= d * tx; by -= d * tY; bz -= d * tz; l = 1 / Math.hypot(bx, by, bz); bx *= l; by *= l; bz *= l;
+      const nx = tY * bz - tz * by, ny = tz * bx - tx * bz, nz = tx * by - tY * bx; up[j] = bx; up[j + 1] = by; up[j + 2] = bz;
+      for (let q = 0; q < ROWS; q++) { const v = q / (ROWS - 1) - .5, o = (s * ROWS + q) * 3, bow = .05 * w * (.25 - v * v) * 4, sl = v * .32 * w;
+        pos.array[o] = cen[j] + bx * v + nx * bow; pos.array[o + 1] = cen[j + 1] + by * v + ny * bow; pos.array[o + 2] = cen[j + 2] + bz * v + nz * bow;
+        nor.array[o] = nx + bx * sl; nor.array[o + 1] = ny + by * sl; nor.array[o + 2] = nz + bz * sl; glo.array[s * ROWS + q] = w * (.78 + .22 * Math.sin(i * DA * 2.4 + 1 + W.t * .7)); } }
+    pos.needsUpdate = nor.needsUpdate = glo.needsUpdate = true; }
+  for (let i = 0; i < NL; i++) { const k = Math.round((3 + i / NL * (LEN - 3.6)) / DA), j = k * 3, w = relA[k]; for (let q = 0; q < 3; q++) bulbs.position.array[i * 3 + q] = cen[j + q] * (q === 1 ? 1 : .985) - up[j + q] * (.6 + .05 * Math.sin(i * 2.3)); bulbs.aS.array[i] = w * w * (.38 + (calm ? 0 : .16 * Math.sin(W.t * 2.1 + i * 1.9))); }
+  for (const A of [bulbs, spk]) A.position.needsUpdate = A.aS.needsUpdate = true;
+  spool.position.y = W.ry; spool.rotation.y = W.core + W.tw; star.position.y = halo.position.y = W.ry + 1.25; star.scale.setScalar(Math.max(.001, W.star)); star.rotation.y = -W.rot + Math.sin(W.t * .8) * .35 + (1 - Math.min(1, W.star)) * 5; halo.scale.setScalar(.01 + 3.6 * W.star * (1 + .06 * Math.sin(W.t * 2.3)));
+  tree.rotation.y = W.rot - .6;
+  // 盖子弹开，落到雪地上斜靠
+  const o = ss(0, .10, W.P), up_ = Math.sin(o * Math.PI) * 1.5; lid.position.set(1.95 * o, mix(CANH + .06, .42, o) + up_, .75 * o); lid.rotation.set(0, 0, -o * (Math.PI * 2 + .32) ); lid.position.y = mix(CANH + .06, .40, o) + up_; ground.material.uniforms.uL.value.set(lid.position.x + (up_ > .02 ? 30 * ss(.0, .6, up_) : 0), -lid.position.z);
+  const lit = W.g / LEN; U.uLit.value = lit; warm.intensity = 26 * lit; ground.material.uniforms.uT.value = lit;
+}
+
+/* ---------- 液态玻璃 ----------
+   光学模型与弹簧参数改写自 Liquid Glass UI（github.com/bilalgursen/liquid-glass，MIT，© 2026 Bilal Abdullah Gürşen），
+   其中磨砂材质的色调与边缘光来自 github.com/unzoid/liquid-glass（MIT，© 2026 Glass HQ、unzoid、ktiays）。
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software to deal in it without
+   restriction, provided this notice is included. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+   原库折射的是 DOM 快照；这里改为直接折射正在播放的 3D 画面。 */
+const MAXG = 12, rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+const vecs = () => Array.from({ length: MAXG }, () => new THREE.Vector4());
+const GU = { uPic: { value: rt.texture }, uSize: { value: new THREE.Vector2(1, 1) }, uPr: { value: 1 }, uN: { value: 0 }, uBox: { value: vecs() }, uLook: { value: vecs() }, uSpot: { value: vecs() }, uPtr: { value: new THREE.Vector2(300, -400) }, uTrack: { value: new THREE.Vector4(0, 0, -99, 0) }, uDim: { value: 0 } };
+const glassScene = new THREE.Scene(), glassCam = new THREE.Camera();
+glassScene.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: GU,
+  vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `
+uniform sampler2D uPic;uniform vec2 uSize,uPtr;uniform float uPr,uDim;uniform int uN;uniform vec4 uTrack;
+uniform vec4 uBox[${MAXG}],uLook[${MAXG}],uSpot[${MAXG}];   // 中心+半宽高；圆角、层(0 底 1 透镜)、显现、红色；按压光 x y 半径 强度
+float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 pic(vec2 p,float lod){return textureLod(uPic,vec2(p.x,uSize.y-p.y)/uSize,lod).rgb*(1.-uDim);}
+float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float melt(float a,float b,float k){float h=clamp(.5+.5*(a-b)/k,0.,1.);return mix(a,b,h)-k*h*(1.-h);}
+// 相邻的玻璃靠近时像水滴一样融在一起
+float field(vec2 p,float layer){float d=1e4;for(int i=0;i<uN;i++){if(abs(uLook[i].y-layer)>.5)continue;d=melt(d,box(p-uBox[i].xy,uBox[i].zw,uLook[i].x),12.);}return d;}
+vec2 outward(vec2 p,float layer,float d){return normalize(vec2(field(p+vec2(.6,0.),layer)-d,field(p+vec2(0.,.6),layer)-d)+1e-6);}
+int nearest(vec2 p,float layer){int k=-1;float m=1e4;for(int i=0;i<uN;i++){if(abs(uLook[i].y-layer)>.5)continue;float d=box(p-uBox[i].xy,uBox[i].zw,uLook[i].x);if(d<m){m=d;k=i;}}return k;}
+vec3 frost(vec2 p,float sigma,int n){float lod=max(log2(sigma*uPr*(n>12?.9:1.5))-.3,0.);vec3 s=vec3(0.);float t=0.;
+ for(int i=0;i<n;i++){float f=float(i)+.5,r=sqrt(f/float(n))*2.2*sigma,a=f*2.39996323,w=exp(-.5*r*r/(sigma*sigma));s+=pic(p+r*vec2(cos(a),sin(a)),lod)*w;t+=w;}return s/t;}
+float bezel(float x){x=clamp(x,0.,1.);return 1.-sqrt((2.-x)*x);}
+// 1px 的边缘亮线，朝向指针的一侧最亮，对侧回一点光
+vec3 rim(vec3 c,vec2 n,float w,vec2 p,float power){
+ vec2 L=normalize(mix(vec2(-.35,-1.),normalize(uPtr-p+1e-3),.55)+1e-4);float f=dot(n,L),s=abs(f*f*f)*(f>0.?1.9:.85)+.10;
+ float line=smoothstep(1.7,.5,w)*smoothstep(-.4,.5,w),sheen=exp(-w*w/26.);
+ c*=1.-.10*(1.-abs(f))*smoothstep(16.,3.,w);
+ c+=(1.-c)*(line*min(s,1.4)*.62+sheen*s*.13)*power;return c;}
+vec3 spot(vec3 c,vec2 p,int k){if(k<0)return c;vec4 s=uSpot[k];return mix(c,vec3(1.),clamp(s.w*max(1.-length(p-s.xy)/max(s.z,1.),0.),0.,1.));}
+vec3 track(vec3 c,vec2 p){if(uTrack.z<0.)return c;vec2 a=vec2((uTrack.x+uTrack.y)*.5,uTrack.z);float h=(uTrack.y-uTrack.x)*.5;
+ float d=box(p-a,vec2(h+2.5,2.5),2.5);c=mix(c,mix(vec3(1.),c,.68),smoothstep(.6,-.6,d));
+ float g=(uTrack.w-uTrack.x)*.5;d=box(p-vec2(uTrack.x+g,uTrack.z),vec2(g+2.5,2.5),2.5);return mix(c,vec3(1.,.27,.23),smoothstep(.6,-.6,d));}
+// 底层玻璃：斜边折射 + 磨砂 + 色散 + 暗色材质的色调
+vec3 ground(vec2 p,bool fine){
+ float d=field(p,0.);vec3 bare=pic(p,0.);if(d>46.)return bare;
+ float drop=field(p-vec2(0.,9.),0.);bare*=1.-.26*exp(-max(drop,0.)*max(drop,0.)/260.);
+ if(d>.7)return bare;
+ int k=nearest(p,0.);vec4 look=uLook[k];float half_=min(uBox[k].z,uBox[k].w),w=max(-d,0.),deep=min(half_,26.),b=bezel(w/deep);vec2 n=outward(p,0.,d);
+ float pull=b*min(half_*1.5,46.),sg=mix(4.2,1.4,smoothstep(0.,.55,b));vec3 c;
+ if(fine&&b>.02){c.r=frost(p-n*pull*.80,sg,14).r;c.g=frost(p-n*pull,sg,14).g;c.b=frost(p-n*pull*1.22,sg,14).b;}
+ else c=frost(p-n*pull,sg,fine?20:8);
+ float l=luma(c);c=clamp(vec3(.10+l*(.95-.60*l))+(c-l)*1.4,0.,1.);
+ vec3 red=vec3(.87,.13,.11)*(.72+.75*l);c=mix(c,red,look.w*.84);
+ c+=(1.-c)*.055*smoothstep(half_,-half_,p.y-uBox[k].y);
+ c=spot(c,p,k);c=rim(c,n,w,p,1.);
+ return mix(bare,c,smoothstep(.6,-.6,d)*look.z);}
+vec3 seen(vec2 p,bool fine){return track(ground(p,fine),p);}
+void main(){
+ vec2 p=vec2(gl_FragCoord.x,uSize.y*uPr-gl_FragCoord.y)/uPr;
+ if(uN==0){gl_FragColor=vec4(pic(p,0.),1.);return;}
+ float d=field(p,1.);vec3 c;
+ if(d>.7){c=seen(p,true);if(d<30.){float s=field(p-vec2(0.,4.),1.);c*=1.-.20*exp(-max(s,0.)*max(s,0.)/60.);}}
+ else{ // 透镜：清透，不磨砂，放大并折射下面那层玻璃
+  int k=nearest(p,1.);vec4 look=uLook[k];vec2 o=uBox[k].xy,h=uBox[k].zw;float half_=min(h.x,h.y),w=max(-d,0.),b=bezel(w/half_);vec2 n=outward(p,1.,d);
+  vec2 q=o+(p-o)/1.12;float pull=b*half_*1.35;
+  vec3 g=seen(q-n*pull,false);c=b>.03?vec3(seen(q-n*pull*.78,false).r,g.g,seen(q-n*pull*1.24,false).b):g;
+  c+=(1.-c)*(.13+.10*smoothstep(half_,-half_,p.y-o.y));c=mix(c,vec3(.87,.13,.11)*(.8+.6*luma(c)),look.w*.84);
+  c=spot(c,p,k);c=rim(c,n,w,p,1.35);c=mix(seen(p,false),c,smoothstep(.6,-.6,d)*look.z);}
+ gl_FragColor=vec4(c,1.);}` })), { frustumCulled: false }));
+
+// 每块玻璃：弹簧让宽高错拍晃动；按住拖动会被拉长，松手像果冻一样弹回
+const spring = (s, to, om, z, dt) => { if (calm) { s.x = to; s.v = 0; return s.x; } s.v += (om * om * (to - s.x) - 2 * z * om * s.v) * dt; return s.x += s.v * dt; };
+const band = (o, lim) => Math.sign(o) * lim * (1 - 1 / (Math.abs(o) * .55 / lim + 1)), S0 = (x = 0) => ({ x, v: 0 }), SH = [];
+const glassEl = (el, o = {}) => { const g = { el, layer: 0, red: 0, move: false, inDlg: !!el.closest('dialog'), hx: S0(), hy: S0(), pr: S0(), px: S0(), py: S0(), on: S0(1), li: S0(), hover: 0, down: null, tx: 0, ty: 0, sx: 1, sy: 1, lx: 0, ly: 0, ...o }; SH.push(g);
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') g.hover = 1; }); el.addEventListener('pointerleave', () => g.hover = 0);
+  el.addEventListener('pointerdown', e => { if (el.disabled) return; const r = el.getBoundingClientRect(); g.down = { x: e.clientX, y: e.clientY }; g.dx = g.dy = 0; g.lx = e.clientX - r.left - r.width / 2; g.ly = e.clientY - r.top - r.height / 2; }); return g; };
+document.querySelectorAll('[data-g]').forEach(el => glassEl(el, { layer: /lens/.test(el.dataset.g) ? 1 : 0, red: /red/.test(el.dataset.g) ? 1 : 0, move: el.tagName === 'BUTTON' }));
+const gDlg = glassEl($('dlg'), { on: S0(0) }), gToast = glassEl($('toast'), { on: S0(0) });
+const lens = { x: S0(-1), w: S0(80), lift: S0() }, knob = { x: S0(-1), lift: S0() };
+addEventListener('pointermove', e => { GU.uPtr.value.set(e.clientX, e.clientY); for (const g of SH) if (g.down) { g.dx = e.clientX - g.down.x; g.dy = e.clientY - g.down.y; } });
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => SH.forEach(g => g.down = null));
+function glassStep(dt) {
+  const n0 = Math.max(1, Math.ceil(dt * 240)), h = dt / n0, open = document.body.classList.contains('open'), rec = document.body.classList.contains('rec');
+  let n = 0; const put = (x, y, hx, hy, r, layer, on, red, lx, ly, lr, la) => { if (n >= MAXG) return; GU.uBox.value[n].set(x, y, hx, hy); GU.uLook.value[n].set(Math.min(r, hx, hy), layer, on, red); GU.uSpot.value[n++].set(lx, ly, lr, la); };
+  GU.uDim.value += ((open ? .45 : 0) - GU.uDim.value) * Math.min(1, dt * 9); GU.uTrack.value.z = -99;
+  for (const g of SH) {
+    const el = g.el, off = rec || (g.inDlg ? !open : open); if (off) { g.on.x = g === gDlg ? 0 : g.on.x; g.on.v = 0; g.hover = 0; g.down = null; continue; }
+    const r = el.getBoundingClientRect(); if (r.width < 2) continue;
+    const w = r.width / g.sx, H_ = r.height / g.sy, cx = r.left + r.width / 2 - g.tx, cy = r.top + r.height / 2 - g.ty, big = Math.max(w, H_), dis = el.disabled;
+    const lim = Math.min(3 + big * .06, 12), hv = g.move && !dis ? g.hover : 0, dn = g.down ? 1 : 0;
+    for (let i = 0; i < n0; i++) {
+      spring(g.hx, hv, 17, .42, h); spring(g.hy, hv, 12, .34, h); spring(g.pr, dn, 16, .6, h); spring(g.li, dn, dn ? 24 : 8, dn ? .8 : 1, h);
+      const m = g.move && g.down; spring(g.px, m ? band(g.dx, lim) : 0, m ? 30 : 12.5, m ? .95 : .4, h); spring(g.py, m ? band(g.dy, lim) : 0, m ? 30 : 12.5, m ? .95 : .4, h);
+      if (g === gToast) spring(g.on, el.classList.contains('on') ? 1 : 0, 13, .62, h); if (g === gDlg) spring(g.on, 1, 15, .72, h);
+    }
+    let sx = 1, sy = 1, ty = g.py.x, on = 1;
+    if (g.move) { sx = 1 + g.hx.x * 5 / w - g.pr.x * .035; sy = 1 + g.hy.x * 4 / H_ - g.pr.x * .05; const kx = Math.min(.14, Math.abs(g.px.x) / w * .9), ky = Math.min(.14, Math.abs(g.py.x) / H_ * .5); sx *= (1 + kx) / Math.sqrt(1 + ky); sy *= (1 + ky) / Math.sqrt(1 + kx); g.tx = g.px.x; g.ty = ty; g.sx = sx; g.sy = sy; el.style.transform = Math.abs(sx - 1) + Math.abs(sy - 1) + Math.abs(g.tx) + Math.abs(ty) < 1e-3 ? '' : `translate(${g.tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`; }
+    let hx = w / 2 * sx, hy = H_ / 2 * sy, X = cx + g.tx, Y = cy + ty; const rad = parseFloat(g.rad ??= getComputedStyle(el).borderTopLeftRadius);
+    if (g === gToast) { on = clamp(g.on.x * 3); if (g.on.x < .01) continue; const q = Math.max(.1, g.on.x); hx *= mix(.25, 1, q); hy *= mix(.5, 1, q); Y += (1 - q) * 46; }   // 从片条里鼓出来，再脱离
+    if (g === gDlg) { on = clamp(g.on.x * 2.5); const q = mix(.86, 1, g.on.x); hx *= q; hy *= q; el.style.opacity = clamp(g.on.x * 1.6 - .5); }
+    if (g.inDlg && g !== gDlg) on = clamp(gDlg.on.x * 1.6 - .5);
+    put(X, Y, hx, hy, rad * Math.max(1, sy), g.layer, dis ? on * .55 : on, g.red, X + g.lx, Y + g.ly, clamp(big * .9, 36, 180), g.li.x * .26);
+    if (el.id === 'types') { const a = el.querySelector('input:checked').nextElementSibling.getBoundingClientRect(), to = a.left + a.width / 2; if (lens.x.x < 0) { lens.x.x = to; lens.w.x = a.width; }
+      for (let i = 0; i < n0; i++) { spring(lens.x, to, 14, .72, h); spring(lens.w, a.width, 14, .75, h); spring(lens.lift, Math.max(clamp(Math.abs(to - lens.x.x) / 40), dn), 15, .55, h); }
+      const st = Math.min(16, Math.abs(lens.x.v) * .018), l = lens.lift.x; lens.box = [lens.x.x, a.top + a.height / 2, lens.w.x / 2 + st + l * 4, a.height / 2 + l * 6 - st * .3]; }
+    if (el.id === 'pull') { const x0 = r.left + 30, x1 = r.right - 30, v = +$('pos').value / 1000, to = mix(x0, x1, v); if (knob.x.x < 0) knob.x.x = to;
+      for (let i = 0; i < n0; i++) { spring(knob.x, to, sliding ? 40 : 26, .95, h); spring(knob.lift, dn || g.hover * .35, 15, .5, h); }
+      const st = Math.min(9, Math.abs(knob.x.v) * .012), l = knob.lift.x; GU.uTrack.value.set(r.left + 20, r.right - 20, cy, knob.x.x); knob.box = [knob.x.x, cy, 17 + l * 5 + st, 12 + l * 6 - st * .35]; }
+  }
+  if (!open && !rec) for (const b of [lens.box, knob.box]) if (b) put(b[0], b[1], b[2], b[3], 99, 1, 1, 0, 0, 0, 1, 0);
+  GU.uN.value = n;
+}
+
+/* ---------- 镜头 ---------- */
+let VW = 0, VH = 0, dockH = 0, lap = 0, view = { h: 2.4, y: 1.2, w: 2.3, e: .4 };
+function size() { VW = innerWidth; VH = innerHeight; const rec = document.body.classList.contains('rec'); dockH = rec ? 0 : $('dock').offsetHeight; lap = rec ? 0 : 44; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(VW, VH); cam.aspect = VW / VH; const pr = gl.getPixelRatio(), px = VH * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); for (const m of [bulbsMat, spkMat, snowMat]) m.uniforms.uPx.value = px; rt.setSize(Math.round(VW * pr), Math.round(VH * pr)); GU.uSize.value.set(VW, VH); GU.uPr.value = pr; }
+const [bulbsMat, spkMat] = tree.children.filter(o => o.isPoints).map(o => o.material), snowMat = scene.children.find(o => o.isPoints).material;
+function aim(dt) {
+  const e = ss(.06, .8, W.P), k = dt < 0 ? 1 : 1 - Math.exp(-dt * 2.6), t = { h: mix(1.95, 5.5, e), y: mix(1.15, 5.2, e), w: mix(2.5, 3.5, e), e: mix(.36, .11, e) };
+  for (const q in t) view[q] += (t[q] - view[q]) * k;
+  const free = Math.max(.3, (VH - dockH + lap) / VH), tn = Math.tan(cam.fov * Math.PI / 360), dist = Math.max(view.h / (tn * free), view.w / (tn * cam.aspect)) + 1;
+  U.uCam.value = dist; cam.position.set(0, view.y + Math.sin(view.e) * dist, Math.cos(view.e) * dist); cam.lookAt(0, view.y, 0);
+  const off = (dockH - lap) / 2; cam.setViewOffset(VW, VH, 0, off, VW, VH); bg.material.uniforms.uC.value.set(0, 2 * off / VH); bg.material.uniforms.uA.value = VW / VH;
+}
+const draw = () => { U.uTime.value = W.t; shape(); gl.setRenderTarget(rt); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(glassScene, glassCam); };
+let last = 0, acc = 0, live = true;
+function frame(now) { requestAnimationFrame(frame); if (!live) return; const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; acc += dt; while (acc > 1 / 120) { step(1 / 120); acc -= 1 / 120; } aim(dt); if (document.activeElement !== $('pos') || !sliding) $('pos').value = W.P * 1000; glassStep(dt); draw(); label(); }
+const label = () => { const t = W.goal > .5 ? '收卷' : '打开胶卷'; if ($('play').textContent !== t) $('play').textContent = t; };
+
+/* ---------- 交互 ---------- */
+const V = $('view');
+const ray = new THREE.Raycaster(); let tap = null;
+const pick = e => { ray.setFromCamera(new THREE.Vector2(e.clientX / VW * 2 - 1, 1 - e.clientY / VH * 2), cam); const h = ray.intersectObjects(chunks.map(c => c.mesh), false)[0]; if (!h) return -1; const mm = (chunks.findIndex(c => c.mesh === h.object) + h.uv.x) * CL * MM - LEAD, n = Math.floor(mm / 38); return mm >= 0 && n < photos.length ? n : -1; };
+V.addEventListener('pointerdown', e => tap = { x: e.clientX, y: e.clientY });
+V.addEventListener('pointerup', e => { if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) { const n = pick(e); if (n >= 0) open(n); } tap = null; });
+V.addEventListener('pointerdown', e => { drag = { x: e.clientX, t: e.timeStamp }; V.setPointerCapture(e.pointerId); W.w = 0; });
+V.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dt = Math.max(4, e.timeStamp - drag.t) / 1000; W.w = mix(W.w, clamp(dx * .0085 / dt, -9, 9), .4); drag = { x: e.clientX, t: e.timeStamp }; });
+const drop = () => { drag = null; }; V.addEventListener('pointerup', drop); V.addEventListener('pointercancel', drop);
+setInterval(() => { if (drag && performance.now() - drag.t > 80) W.w *= .5; }, 50);
+let sliding = false; $('pos').addEventListener('pointerdown', () => sliding = true); addEventListener('pointerup', () => sliding = false);
+$('pos').addEventListener('input', e => { W.goal = e.target.value / 1000; });
+$('play').addEventListener('click', () => { W.goal = W.goal > .5 ? 0 : 1; });
+
+function tray() {
+  const box = $('frames'); box.textContent = ''; $('tray').dataset.t = type;
+  photos.forEach((p, i) => { const b = document.createElement('button'), w = tall(p) ? 85 : 180; b.setAttribute('aria-label', `${p.date} ${p.title}`); b.append(develop(p.img, w, 120, type)); b.addEventListener('click', () => open(i)); box.append(b); });
+}
+function refresh(msg) { tray(); paintLabel(); const left = paintFilm(); if (msg || left <= 0) note(msg); }
+function setType(t) { type = t; try { localStorage.setItem('film-type', t); } catch (e) {} U.uDip.value = 1; refresh(); if (cur >= 0) show(); }
+document.querySelectorAll('[name=stock]').forEach(i => { i.checked = i.value === type; i.addEventListener('change', () => setType(i.value)); });
+
+let cur = -1; const dlg = $('dlg');
+function show() { const p = photos[cur], [m, d] = p.date.split('-'), a = document.createElement('a'); $('big').replaceChildren(develop(p.render(1200), 1200, 800, type)); $('ttl').textContent = `${+m} 月 ${+d} 日　${p.title}`; $('txt').textContent = p.text; a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.from; $('src').replaceChildren('来源：', a); $('prev').disabled = cur === 0; $('next').disabled = cur === photos.length - 1; $('save').textContent = '存为 JPG'; }
+function open(i) { cur = i; show(); if (!dlg.open) { dlg.showModal(); document.body.classList.add('open'); } }
+const move = d => { cur = clamp(cur + d, 0, photos.length - 1); show(); };
+dlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
+$('prev').addEventListener('click', () => move(-1)); $('next').addEventListener('click', () => move(1));
+$('close').addEventListener('click', () => dlg.close()); dlg.addEventListener('close', () => { cur = -1; document.body.classList.remove('open'); }); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+const tell = t => { if (!dlg.open) return note(t); const b = $('save'); b.textContent = t; clearTimeout(tell.t); tell.t = setTimeout(() => b.textContent = '存为 JPG', 2600); };
+const failSave = e => tell(e?.code === 'declined' ? '没有保存。' : e?.code === 'rate_limited' ? '保存得太快了，稍等几秒再试。' : '这里没能保存，请在电脑浏览器里打开再试。');
+$('save').addEventListener('click', () => { const n = cur + 1; develop(photos[cur].render(1800), 1800, 1200, type).toBlob(async b => { try { await saver.save({ filename: `2026AI新闻-${String(n).padStart(2, '0')}-${NAMES[type]}.jpg`, data: b }); tell('已保存'); } catch (e) { failSave(e); } }, 'image/jpeg', .94); });
+
+/* ---------- 录像：从合盖到成树，再转几秒 ---------- */
+const mime = window.MediaRecorder && V.captureStream ? ['video/mp4;codecs=avc1.640033', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null;
+let clip = null, stopRec = null;
+$('film').addEventListener('click', async () => {
+  if (clip) { const c = clip; try { await saver.save({ filename: '2026AI新闻胶卷.' + (mime.includes('mp4') ? 'mp4' : 'webm'), data: c }); clip = null; $('film').lastChild.textContent = '录成视频'; note('视频已保存。'); } catch (e) { failSave(e); } return; }
+  document.body.classList.add('rec'); size(); rest(false); view = { h: 1.95, y: 1.15, w: 2.5, e: .36 };
+  const parts = [], st = V.captureStream(30), mr = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: 12e6 }); let keepIt = true;
+  mr.ondataavailable = e => e.data.size && parts.push(e.data);
+  mr.onstop = () => { clearTimeout(a); clearTimeout(b); st.getTracks().forEach(t => t.stop()); document.body.classList.remove('rec'); size(); W.goal = 1; if (keepIt && parts.length) { clip = new Blob(parts, { type: mime.split(';')[0] }); $('film').lastChild.textContent = '保存视频'; note('录好了，点“保存视频”存下来。'); } };
+  mr.start(500); const a = setTimeout(() => W.goal = 1, 700), b = setTimeout(() => mr.state !== 'inactive' && mr.stop(), 16500); stopRec = () => { keepIt = false; if (mr.state !== 'inactive') mr.stop(); };
+});
+$('stop').addEventListener('click', () => stopRec?.());
+saver = { save({ filename, data }) { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
+(() => { if (saver) { $('save').hidden = false; if (mime) $('film').hidden = false; size(); } })();
+
+/* ---------- 开场 ---------- */
+rest(calm); refresh(); size(); aim(-1); addEventListener('resize', size); new ResizeObserver(size).observe($('dock'));
+document.fonts?.ready.then(() => { paintLabel(); });
+if (!calm) setTimeout(() => { if (W.P === 0) W.goal = 1; }, 700);
+requestAnimationFrame(frame);
+window.__film = { W, step, glassStep, SH, pick, layout, aim, draw, rest, size, set live(v) { live = v; }, setType };
+}
+</script>
+</body>
+</html>
