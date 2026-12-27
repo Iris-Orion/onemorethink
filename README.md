@@ -18,7 +18,7 @@ Setup and enjoy evolving with super Intelligence.
 
 学强化学习与控制之前的数学讲义，24 页，定义、定理和证明，术语附英文。
 
-[阅读 PDF](math/math.pdf)
+在线查看：https://iris-orion.github.io/onemorethink/math/ · [PDF](math/math.pdf)
 
 ## 传统控制理论讲义
 

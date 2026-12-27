@@ -1,0 +1,7 @@
+{
+  "name": "math-lecture",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "latexmk -xelatex -interaction=nonstopmode -jobname=math main.tex && node build.mjs" },
+  "dependencies": { "katex": "0.16.11" }
+}
