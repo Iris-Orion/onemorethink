@@ -1,0 +1,9 @@
+{
+  "name": "classical-control-lecture",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs",
+    "pdf": "node pdf.mjs" },
+  "dependencies": { "katex": "0.16.11", "marked": "14.1.3" },
+  "devDependencies": { "playwright-core": "1.49.1" }
+}

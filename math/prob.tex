@@ -1,0 +1,436 @@
+\section{概率空间、条件概率与独立性}
+
+\begin{definition}[概率空间；probability space]
+$(\Omega,\cF,\P)$ 称为概率空间，若 $\Omega$ 是非空集合（样本空间）；$\cF$ 是 $\Omega$ 的子集族，含 $\Omega$，对取补和可数并封闭（$\sigma$-代数，$\sigma$-algebra），其元素称为事件；$\P:\cF\to[0,1]$ 满足 $\P(\Omega)=1$ 和可数可加性：对两两不交的 $A_1,A_2,\dots\in\cF$，$\P(\bigcup_iA_i)=\sum_i\P(A_i)$。
+\end{definition}
+
+不直接取 $\cF$ 为全体子集，是因为在 $[0,1]$ 上不存在定义于所有子集、平移不变（模 $1$）且可数可加的概率。$\R$ 上通常取由开区间生成的 Borel $\sigma$-代数 $\mathcal B(\R)$。在条件期望和鞅中，较小的 $\sigma$-代数还用来表示“已知的信息”。
+
+\begin{theorem}[概率的基本性质]\label{thm:basic}
+设 $A,B,A_1,A_2,\dots\in\cF$。
+\begin{enumerate}
+\item $A\subseteq B$ 时 $\P(A)\le\P(B)$；$\P(A\cup B)=\P(A)+\P(B)-\P(A\cap B)$。
+\item 联合界 (union bound)：$\P(\bigcup_iA_i)\le\sum_i\P(A_i)$，对可数个事件成立。
+\item 连续性：若 $A_1\subseteq A_2\subseteq\cdots$，则 $\P(\bigcup A_n)=\lim\P(A_n)$；若 $A_1\supseteq A_2\supseteq\cdots$，则 $\P(\bigcap A_n)=\lim\P(A_n)$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) $B=A\cup(B\setminus A)$，$A\cup B=A\cup(B\setminus(A\cap B))$，用可加性。(ii) 令 $B_i=A_i\setminus\bigcup_{j<i}A_j$，它们不交，并集相同，且 $\P(B_i)\le\P(A_i)$。(iii) 递增时同样取 $B_i$，$\P(\bigcup A_n)=\sum_{i=1}^\infty\P(B_i)=\lim_n\sum_{i\le n}\P(B_i)=\lim\P(A_n)$；递减时取补集。
+\end{proof}
+
+\begin{definition}[条件概率与独立；conditional probability, independence]
+$\P(B)>0$ 时，$\P(A\mid B)=\P(A\cap B)/\P(B)$。事件族 $(A_i)_{i\in I}$ 相互独立，若对任意有限子集 $J\subseteq I$，$\P(\bigcap_{j\in J}A_j)=\prod_{j\in J}\P(A_j)$。$\sigma$-代数族 $(\cG_i)$ 独立，若任取 $A_i\in\cG_i$ 所得事件族都独立。
+\end{definition}
+
+两两独立不推出相互独立：抛两枚公平硬币，“第一枚正”“第二枚正”“两枚相同”两两独立，但三者之交的概率为 $1/4\ne1/8$。
+
+\begin{theorem}[全概率公式与 Bayes 公式；law of total probability, Bayes' theorem]\label{thm:bayes}
+设 $B_1,B_2,\dots$ 是 $\Omega$ 的可数划分，$\P(B_i)>0$，则
+\[\P(A)=\sum_i\P(A\mid B_i)\P(B_i),\qquad \P(B_k\mid A)=\frac{\P(A\mid B_k)\P(B_k)}{\sum_i\P(A\mid B_i)\P(B_i)}\quad(\P(A)>0).\]
+\end{theorem}
+\begin{proof}
+$A$ 是不交并 $\bigcup_i(A\cap B_i)$，由可数可加性和条件概率定义得第一式。第二式由 $\P(B_k\cap A)=\P(A\mid B_k)\P(B_k)$ 除以 $\P(A)$。
+\end{proof}
+\begin{example}
+患病率 $1\%$，检测灵敏度 $99\%$，假阳性率 $5\%$。阳性者患病的概率为
+\[\frac{0.99\times0.01}{0.99\times0.01+0.05\times0.99}=\frac16 .\]
+先验概率低时，即使检测较准，后验仍可能不高。
+\end{example}
+
+\begin{theorem}[Borel--Cantelli 引理]\label{thm:bc}
+记 $\{A_n\text{ i.o.}\}=\bigcap_n\bigcup_{k\ge n}A_k$，即无穷多个 $A_n$ 发生。
+\begin{enumerate}
+\item 若 $\sum\P(A_n)<\infty$，则 $\P(A_n\text{ i.o.})=0$。
+\item 若 $(A_n)$ 相互独立且 $\sum\P(A_n)=\infty$，则 $\P(A_n\text{ i.o.})=1$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) $\P(A_n\text{ i.o.})\le\P(\bigcup_{k\ge n}A_k)\le\sum_{k\ge n}\P(A_k)\to0$。
+(ii) 对任意 $n$，由独立性和 $1-x\le e^{-x}$，$\P(\bigcap_{k=n}^NA_k^c)=\prod_{k=n}^N(1-\P(A_k))\le\exp(-\sum_{k=n}^N\P(A_k))\to0$（$N\to\infty$）。故 $\P(\bigcup_{k\ge n}A_k)=1$ 对每个 $n$ 成立，再对 $n$ 取可数交。
+\end{proof}
+\begin{remark}
+(i) 是证明几乎必然收敛的标准工具：估计每个时刻的坏事件概率，若可求和，则坏事件几乎必然只发生有限次。(ii) 的独立性不能去掉：取所有 $A_n=A$，$\P(A)=1/2$。
+\end{remark}
+
+\section{随机变量与期望}
+
+\begin{definition}[随机变量与分布；random variable, distribution]
+$X:\Omega\to\R^d$ 称为随机变量（向量），若对每个 Borel 集 $B$ 有 $X\inv(B)\in\cF$。$P_X(B)=\P(X\in B)$ 是 $X$ 的分布，$d=1$ 时 $F_X(x)=\P(X\le x)$ 是分布函数 (CDF)。若存在非负函数 $f$ 使 $\P(X\in B)=\int_Bf\dd x$，称 $f$ 为密度 (PDF)。$\sigma(X)=\{X\inv(B)\}$ 是 $X$ 生成的 $\sigma$-代数；$X,Y$ 独立指 $\sigma(X),\sigma(Y)$ 独立。
+\end{definition}
+
+\begin{definition}[期望；expectation]
+对简单随机变量 $\varphi=\sum_{i=1}^ka_i\1_{A_i}$（$a_i\ge0$），$\E\varphi=\sum a_i\P(A_i)$。对 $X\ge0$，$\E X=\sup\{\E\varphi:0\le\varphi\le X,\ \varphi\text{ 简单}\}\in[0,\infty]$。一般地，$\E X=\E X^+-\E X^-$，要求两项不全为 $\infty$。$\E\abs X<\infty$ 时称 $X$ 可积，记 $X\in L^1$；$\E\abs X^p<\infty$ 记 $X\in L^p$。
+\end{definition}
+
+这个定义统一了离散和连续情形，而且使下面的极限定理成立。以下“几乎必然” (almost surely, a.s.) 指在一个概率为 $1$ 的事件上成立。
+
+\begin{theorem}[单调收敛定理、Fatou 引理、控制收敛定理；MCT, Fatou, DCT]\label{thm:dct}
+设 $X,Y,X_1,X_2,\dots$ 是随机变量。
+\begin{enumerate}
+\item 若 $0\le X_n\uparrow X$ a.s.，则 $\E X_n\uparrow\E X$。
+\item 若 $X_n\ge0$，则 $\E\liminf X_n\le\liminf\E X_n$。
+\item 若 $X_n\to X$ a.s.，$\abs{X_n}\le Y$ 且 $\E Y<\infty$，则 $\E\abs{X_n-X}\to0$，因而 $\E X_n\to\E X$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+零概率事件不影响期望，不妨设条件处处成立。
+
+(i) 由单调性 $\lim\E X_n\le\E X$。反之任取简单 $\varphi\le X$ 与 $c\in(0,1)$，令 $E_n=\{X_n\ge c\varphi\}$，则 $E_n\uparrow\Omega$，$\E X_n\ge c\,\E[\varphi\1_{E_n}]$。对简单函数，由概率的连续性 $\E[\varphi\1_{E_n}]\to\E\varphi$。故 $\lim\E X_n\ge c\,\E\varphi$，令 $c\uparrow1$ 并对 $\varphi$ 取上确界。
+
+(ii) 令 $Y_n=\inf_{k\ge n}X_k\uparrow\liminf X_n$，$\E Y_n\le\E X_n$，用 (i)。
+
+(iii) 注意 $2Y-\abs{X_n-X}\ge0$，由 (ii)，
+\[\E[2Y]\le\liminf\E[2Y-\abs{X_n-X}]=\E[2Y]-\limsup\E\abs{X_n-X} .\]
+因 $\E Y<\infty$，得 $\limsup\E\abs{X_n-X}\le0$。
+\end{proof}
+\begin{remark}
+极限与期望一般不能交换。取 $U$ 在 $[0,1]$ 上均匀分布，$X_n=n\1_{\{U<1/n\}}$，则 $X_n\to0$ a.s.，但 $\E X_n=1$。控制函数 $Y$ 正是为了排除这种“质量逃逸”。策略梯度中交换求导与期望，依据就是 (iii)。
+\end{remark}
+
+\begin{theorem}[期望的性质]\label{thm:exprop}
+设 $X,Y\in L^1$。
+\begin{enumerate}
+\item 线性：$\E[aX+bY]=a\E X+b\E Y$，不要求独立。单调：$X\le Y$ a.s. 蕴含 $\E X\le\E Y$。
+\item 变量代换 (LOTUS)：对 Borel 函数 $g$，$\E g(X)=\int g\dd P_X$，只要一侧有意义。特别地，离散时为 $\sum_xg(x)\P(X=x)$，有密度时为 $\int g(x)f(x)\dd x$。
+\item 若 $X,Y$ 独立，则 $XY\in L^1$ 且 $\E[XY]=\E X\,\E Y$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+三条都用同一个程序，称为标准机器 (standard machine)：先对示性函数验证，由线性推广到简单函数，用单调收敛推广到非负函数（非负随机变量是简单随机变量的递增极限，如 $\varphi_n=\min(2^{-n}\lfloor2^nX\rfloor,n)$），最后写 $X=X^+-X^-$。
+
+(i) 简单函数的线性由有限可加性得到；单调性由定义得到。(ii) $g=\1_B$ 时两边都是 $\P(X\in B)$。(iii) $X=\1_A,Y=\1_B$ 时即独立的定义；对非负 $X,Y$，取 $\varphi_n(X)\uparrow X$，$\varphi_n(Y)\uparrow Y$，它们仍独立，用单调收敛得 $\E[XY]=\E X\E Y$；对 $\abs X,\abs Y$ 用此式知 $XY\in L^1$，再拆正负部。
+\end{proof}
+
+\begin{theorem}[Fubini--Tonelli 定理，不证]\label{thm:fubini}
+设 $(S,\mu)$、$(T,\nu)$ 是 $\sigma$-有限测度空间，$f$ 在乘积空间上可测。若 $f\ge0$，或 $\int\abs f\dd(\mu\times\nu)<\infty$，则
+\[\int f\dd(\mu\times\nu)=\int\Bigl(\int f(s,t)\,\nu(\mathrm dt)\Bigr)\mu(\mathrm ds)=\int\Bigl(\int f(s,t)\,\mu(\mathrm ds)\Bigr)\nu(\mathrm dt).\]
+\end{theorem}
+\begin{remark}
+求和是对计数测度的积分，所以定理也包括交换求和与期望：$\sum\E\abs{X_n}<\infty$ 时 $\E\sum X_n=\sum\E X_n$。折扣回报 $\E\sum_t\gamma^tr_t=\sum_t\gamma^t\E r_t$ 在奖励有界、$\gamma<1$ 时由此成立。一个常用推论是 $X\ge0$ 时 $\E X=\int_0^\infty\P(X>t)\dd t$，因为 $X=\int_0^\infty\1_{\{t<X\}}\dd t$。
+\end{remark}
+
+\begin{theorem}[密度的变量替换；change of variables]\label{thm:cov}
+设 $X$ 在开集 $D\subseteq\R^d$ 上有密度 $f_X$，$g:D\to D'$ 是 $C^1$ 双射且逆也是 $C^1$。则 $Y=g(X)$ 的密度为
+\[f_Y(y)=f_X(g\inv(y))\,\abs{\det Dg\inv(y)},\quad y\in D'.\]
+\end{theorem}
+\begin{proof}
+对 Borel 集 $B\subseteq D'$，$\P(Y\in B)=\int_{g\inv(B)}f_X(x)\dd x$，用多元积分换元 $x=g\inv(y)$。
+\end{proof}
+\begin{remark}
+行列式补偿体积的变化：若 $g$ 把体积放大，密度就要相应缩小。例如 $X$ 在 $(0,1)$ 上均匀，$Y=2X$ 的密度在 $(0,2)$ 上为 $1/2$。
+\end{remark}
+
+\section{方差与基本不等式}
+
+\begin{definition}[方差与协方差；variance, covariance]
+对 $X,Y\in L^2$，$\Var X=\E(X-\E X)^2=\E X^2-(\E X)^2$，$\Cov(X,Y)=\E[(X-\E X)(Y-\E Y)]$。对随机向量 $X\in\R^d$，协方差矩阵 $\Cov(X)=\E[(X-\E X)(X-\E X)\T]$。
+\end{definition}
+
+\begin{theorem}[协方差矩阵的性质]\label{thm:covm}
+$\Sigma=\Cov(X)$ 对称半正定；$\Cov(AX+b)=A\Sigma A\T$。若 $X_1,\dots,X_n$ 两两不相关，则 $\Var(\sum X_i)=\sum\Var X_i$。独立蕴含不相关，反之不成立。
+\end{theorem}
+\begin{proof}
+$AX+b-\E(AX+b)=A(X-\E X)$，代入定义得第二式。取 $A=a\T$，$a\T\Sigma a=\Var(a\T X)\ge0$。$\Var(\sum X_i)=\sum_{i,j}\Cov(X_i,X_j)$，交叉项为零。独立时 $\E[XY]=\E X\E Y$。反例：$X$ 在 $\{-1,0,1\}$ 上均匀，$Y=X^2$，则 $\Cov(X,Y)=\E X^3=0$，但 $Y$ 由 $X$ 决定。
+\end{proof}
+
+\begin{theorem}[Markov 与 Chebyshev 不等式]\label{thm:cheb}
+若 $X\ge0$，$a>0$，则 $\P(X\ge a)\le\E X/a$。若 $X\in L^2$，则 $\P(\abs{X-\E X}\ge a)\le\Var X/a^2$。
+\end{theorem}
+\begin{proof}
+$a\1_{\{X\ge a\}}\le X$，取期望。第二式对 $(X-\E X)^2$ 与 $a^2$ 用第一式。
+\end{proof}
+
+\begin{theorem}[Jensen 不等式]\label{thm:jensen}
+设 $\varphi:\R\to\R$ 凸，$X,\varphi(X)\in L^1$，则 $\varphi(\E X)\le\E\varphi(X)$。$\varphi$ 严格凸时，等号成立当且仅当 $X$ 几乎必然为常数。$X$ 只在区间 $I$ 中取值、$\varphi$ 在 $I$ 上凸时结论同样成立。
+\end{theorem}
+\begin{proof}
+设 $X$ 不是常数，$m=\E X$ 在 $I$ 的内部。凸函数在 $m$ 处有支撑线：存在 $c$ 使 $\varphi(x)\ge\varphi(m)+c(x-m)$ 对所有 $x$ 成立。代入 $x=X$ 取期望得不等式。严格凸时，支撑线不等式仅在 $x=m$ 取等，故等号蕴含 $X=m$ a.s.。
+\end{proof}
+
+\begin{theorem}[Hölder 不等式]
+设 $p,q>1$，$\frac1p+\frac1q=1$，则 $\E\abs{XY}\le(\E\abs X^p)^{1/p}(\E\abs Y^q)^{1/q}$。因此 $1\le r\le s$ 时 $(\E\abs X^r)^{1/r}\le(\E\abs X^s)^{1/s}$。
+\end{theorem}
+\begin{proof}
+右端为零或无穷时显然。否则归一化使 $\E\abs X^p=\E\abs Y^q=1$。由 $\log$ 的凹性得 Young 不等式 $ab\le a^p/p+b^q/q$（$a,b\ge0$），取 $a=\abs X,b=\abs Y$ 后取期望，得 $\E\abs{XY}\le1$。第二式对 $r<s$ 用 $\abs X^r$ 与常数 $1$，$p=s/r$。
+\end{proof}
+
+\begin{theorem}[Hoeffding 不等式]\label{thm:hoef}
+设 $X_1,\dots,X_n$ 独立，$X_i\in[a_i,b_i]$ a.s.，则对 $t>0$，
+\[\P\Bigl(\sum_{i=1}^n(X_i-\E X_i)\ge t\Bigr)\le\exp\Bigl(-\frac{2t^2}{\sum_i(b_i-a_i)^2}\Bigr).\]
+\end{theorem}
+\begin{proof}
+先证引理：若 $\E Z=0$，$Z\in[a,b]$，则 $\E e^{\lambda Z}\le e^{\lambda^2(b-a)^2/8}$。令 $\psi(\lambda)=\log\E e^{\lambda Z}$，则 $\psi(0)=\psi'(0)=0$，$\psi''(\lambda)$ 是 $Z$ 在概率 $\dd\P_\lambda=e^{\lambda Z-\psi(\lambda)}\dd\P$ 下的方差。取值于 $[a,b]$ 的变量方差不超过 $\E_\lambda(Z-\frac{a+b}2)^2\le(b-a)^2/4$。由 Taylor 公式 $\psi(\lambda)\le\lambda^2(b-a)^2/8$。
+
+设 $S=\sum(X_i-\E X_i)$，$c=\sum(b_i-a_i)^2$。对 $\lambda>0$，由 Markov 不等式和独立性，$\P(S\ge t)\le e^{-\lambda t}\E e^{\lambda S}\le\exp(-\lambda t+\lambda^2c/8)$。取 $\lambda=4t/c$。
+\end{proof}
+\begin{example}
+抛公平硬币 $100$ 次，正面次数偏离 $50$ 至少 $20$ 的概率：Chebyshev 给出上界 $25/400=0.0625$；Hoeffding（两侧）给出 $2e^{-8}\approx6.7\times10^{-4}$；精确值约 $7.9\times10^{-5}$。
+\end{example}
+\begin{remark}
+Chebyshev 只要求方差有限，误差概率按 $1/n$ 下降；Hoeffding 要求有界且独立，按指数下降。先取指数再用 Markov 的方法称为 Chernoff 方法。UCB 算法的置信半径 $\sqrt{2\log t/n}$ 来自 Hoeffding 不等式。
+\end{remark}
+
+\section{条件期望}
+
+\begin{definition}[条件期望；conditional expectation]
+设 $X\in L^1$，$\cG\subseteq\cF$ 是子 $\sigma$-代数。随机变量 $Z$ 称为 $X$ 关于 $\cG$ 的条件期望，记 $Z=\E[X\mid\cG]$，若
+\begin{enumerate}
+\item $Z$ 是 $\cG$-可测的，且 $Z\in L^1$；
+\item 对所有 $G\in\cG$，$\E[Z\1_G]=\E[X\1_G]$。
+\end{enumerate}
+记 $\E[X\mid Y]=\E[X\mid\sigma(Y)]$。它是 $Y$ 的函数 $h(Y)$，并记 $h(y)=\E[X\mid Y=y]$。
+\end{definition}
+
+直观上，$Z$ 是只用 $\cG$ 中的信息对 $X$ 作的平均。离散时，$\E[X\mid Y=y]=\sum_xx\,\P(X=x\mid Y=y)$；有联合密度时，$\E[X\mid Y=y]=\int x\,\frac{f(x,y)}{f_Y(y)}\dd x$。两式都可直接验证满足 (ii)。用 (ii) 作定义，是因为 $\P(Y=y)=0$ 时不能用条件概率的原始定义。
+
+\begin{theorem}[存在唯一性]
+$\E[X\mid\cG]$ 存在，且在 a.s. 意义下唯一。
+\end{theorem}
+\begin{proof}
+唯一性：设 $Z,Z'$ 都满足定义，取 $G=\{Z>Z'\}\in\cG$，$\E[(Z-Z')\1_G]=0$ 而被积函数在 $G$ 上为正，故 $\P(G)=0$；交换两者同理。存在性：设 $X\ge0$，$\nu(G)=\E[X\1_G]$ 是 $\cG$ 上的有限测度，且 $\P(G)=0$ 时 $\nu(G)=0$。由 Radon--Nikodym 定理（不证），存在 $\cG$-可测的 $Z\ge0$ 使 $\nu(G)=\E[Z\1_G]$。一般情形拆正负部。
+\end{proof}
+
+\begin{theorem}[条件期望的性质]\label{thm:ceprop}
+设 $X,Y\in L^1$，以下等式都在 a.s. 意义下成立。
+\begin{enumerate}
+\item 线性与单调性成立；条件 Jensen 不等式 $\varphi(\E[X\mid\cG])\le\E[\varphi(X)\mid\cG]$ 成立（$\varphi$ 凸，$\varphi(X)\in L^1$）。
+\item 全期望公式 (law of total expectation)：$\E\bigl[\E[X\mid\cG]\bigr]=\E X$。
+\item 塔性质 (tower property)：若 $\cH\subseteq\cG$，则 $\E\bigl[\E[X\mid\cG]\mid\cH\bigr]=\E[X\mid\cH]$。
+\item 提出已知量：若 $Y$ 是 $\cG$-可测的且 $XY\in L^1$，则 $\E[XY\mid\cG]=Y\,\E[X\mid\cG]$。
+\item 若 $\sigma(X)$ 与 $\cG$ 独立，则 $\E[X\mid\cG]=\E X$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+方法都是验证右端满足定义，再用唯一性。
+
+(i) 线性直接验证。若 $X\le Y$，取 $G=\{\E[X\mid\cG]>\E[Y\mid\cG]\}$，由 $\E[X\1_G]\le\E[Y\1_G]$ 得 $\P(G)=0$。条件 Jensen：$\varphi$ 是可数条仿射函数 $\ell_i(x)=a_ix+b_i$ 的上确界，$\E[\varphi(X)\mid\cG]\ge\ell_i(\E[X\mid\cG])$ 对所有 $i$ 同时 a.s. 成立，取上确界。
+
+(ii) 取 $G=\Omega$。(iii) 设 $Z=\E[X\mid\cG]$，$H\in\cH\subseteq\cG$，则 $\E\bigl[\E[Z\mid\cH]\1_H\bigr]=\E[Z\1_H]=\E[X\1_H]$。
+
+(iv) $Y=\1_{G'}$，$G'\in\cG$ 时，$\E[\1_{G'}\E[X\mid\cG]\1_G]=\E[X\1_{G\cap G'}]=\E[\1_{G'}X\1_G]$。由线性对简单的 $Y$ 成立；对 $X,Y\ge0$ 用单调收敛；一般情形拆正负部。
+
+(v) 常数 $\E X$ 是 $\cG$-可测的，且对 $G\in\cG$，$\E[X\1_G]=\E X\,\P(G)=\E[\E X\1_G]$。
+\end{proof}
+\begin{remark}
+强化学习的 Bellman 方程只是 (iii)：设 $G_t=r_t+\gamma G_{t+1}$，对 $s_{t+1}$ 先取条件期望，再对 $s_t$ 取条件期望，并用 Markov 性，得 $V(s_t)=\E[r_t+\gamma V(s_{t+1})\mid s_t]$。
+\end{remark}
+
+\begin{theorem}[条件期望是最优预测；$L^2$ projection]\label{thm:l2}
+设 $X\in L^2$，$Z=\E[X\mid\cG]$。则对任意 $\cG$-可测的 $Y\in L^2$，
+\[\E(X-Y)^2=\E(X-Z)^2+\E(Z-Y)^2 .\]
+故 $Z$ 是用 $\cG$ 中信息预测 $X$ 时均方误差最小的预测，且在 a.s. 意义下唯一。
+\end{theorem}
+\begin{proof}
+由条件 Jensen，$\E Z^2\le\E X^2<\infty$。$Z-Y$ 是 $\cG$-可测的，且由 Cauchy--Schwarz，$(X-Z)(Z-Y)\in L^1$，故
+$\E[(X-Z)(Z-Y)]=\E\bigl[(Z-Y)\E[X-Z\mid\cG]\bigr]=0$。展开 $(X-Y)^2=(X-Z+Z-Y)^2$ 取期望。
+\end{proof}
+\begin{remark}
+这是定理 \ref{thm:proj} 在内积 $\ip{X,Y}=\E[XY]$ 下的形式：$Z$ 是 $X$ 在“$\cG$-可测函数”子空间上的正交投影。因此用均方误差对回报做回归，网络在理想情况下学到的就是条件期望，即价值函数。
+\end{remark}
+
+\begin{theorem}[全方差公式；law of total variance]
+设 $X\in L^2$，$\Var(X\mid\cG)=\E\bigl[(X-\E[X\mid\cG])^2\mid\cG\bigr]$，则
+\[\Var X=\E[\Var(X\mid\cG)]+\Var(\E[X\mid\cG]).\]
+\end{theorem}
+\begin{proof}
+在定理 \ref{thm:l2} 中取 $Y=\E X=\E Z$，左端为 $\Var X$，右端两项分别为 $\E[\Var(X\mid\cG)]$ 与 $\Var Z$。
+\end{proof}
+\begin{example}
+掷一枚骰子得 $N$，再掷 $N$ 枚骰子，和为 $S$。单枚骰子均值 $3.5$，方差 $35/12$。$\E S=\E[3.5N]=12.25$，$\Var S=\E[N]\cdot\frac{35}{12}+3.5^2\cdot\frac{35}{12}=45.9375$。
+\end{example}
+\begin{remark}
+条件化不增加方差：$\Var(\E[X\mid\cG])\le\Var X$，且期望不变。这称为 Rao--Blackwell 化，是蒙特卡洛和策略梯度中降低方差的基本手段。
+\end{remark}
+
+\section{收敛、大数定律与中心极限定理}
+
+\begin{definition}[收敛方式；modes of convergence]
+设 $X,X_1,X_2,\dots$ 是随机变量。
+\begin{enumerate}
+\item 几乎必然收敛 $X_n\xrightarrow{\text{a.s.}}X$：$\P(\lim X_n=X)=1$。
+\item 依概率收敛 (in probability) $X_n\xrightarrow{P}X$：对任意 $\eps>0$，$\P(\abs{X_n-X}>\eps)\to0$。
+\item $L^p$ 收敛：$\E\abs{X_n-X}^p\to0$，$p\ge1$。
+\item 依分布收敛 (in distribution) $X_n\xrightarrow{d}X$：在 $F_X$ 的每个连续点 $x$ 有 $F_{X_n}(x)\to F_X(x)$。等价条件是对所有有界连续函数 $g$ 有 $\E g(X_n)\to\E g(X)$（不证），后者也用作向量情形的定义。
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[收敛方式之间的关系]\label{thm:modes}
+(a) a.s. 收敛蕴含依概率收敛；(b) $L^p$ 收敛蕴含依概率收敛；(c) 依概率收敛蕴含依分布收敛；(d) 依概率收敛蕴含存在子列 a.s. 收敛。(a)(b)(c) 的逆命题一般都不成立。
+\end{theorem}
+\begin{proof}
+(a) $\1_{\{\abs{X_n-X}>\eps\}}\to0$ a.s.，由控制收敛取期望。(b) Markov 不等式：$\P(\abs{X_n-X}>\eps)\le\E\abs{X_n-X}^p/\eps^p$。(c) 由 $\{X_n\le x\}\subseteq\{X\le x+\eps\}\cup\{\abs{X_n-X}>\eps\}$ 及对称的包含关系，
+\[F_X(x-\eps)-\P(\abs{X_n-X}>\eps)\le F_{X_n}(x)\le F_X(x+\eps)+\P(\abs{X_n-X}>\eps).\]
+先令 $n\to\infty$，再令 $\eps\to0$，用 $x$ 是连续点。(d) 取 $n_k$ 递增使 $\P(\abs{X_{n_k}-X}>1/k)\le2^{-k}$，用 Borel--Cantelli 引理。
+
+反例。(a) 的逆：独立的 $X_n$，$\P(X_n=1)=1/n=1-\P(X_n=0)$，依概率趋于 $0$，但由 Borel--Cantelli (ii)，$X_n=1$ 无穷多次发生。(b) 的逆：定理 \ref{thm:dct} 解释中的 $X_n$。(c) 的逆：$X\sim\cN(0,1)$，$X_n=-X$，同分布但不依概率收敛到 $X$。
+\end{proof}
+
+\begin{theorem}[弱大数定律；weak law of large numbers]\label{thm:wlln}
+设 $X_1,X_2,\dots$ 两两不相关，均值同为 $\mu$，$\Var X_i\le\sigma^2<\infty$，$\bar X_n=\frac1n\sum_{i\le n}X_i$。则 $\E(\bar X_n-\mu)^2\le\sigma^2/n$，故 $\bar X_n\to\mu$（在 $L^2$ 中且依概率）。
+\end{theorem}
+\begin{proof}
+$\Var\bar X_n=n^{-2}\sum\Var X_i\le\sigma^2/n$。
+\end{proof}
+
+\begin{theorem}[强大数定律；strong law of large numbers]\label{thm:slln}
+设 $X_1,X_2,\dots$ 独立同分布 (i.i.d.)，$\E\abs{X_1}<\infty$，$\mu=\E X_1$，则 $\bar X_n\to\mu$ a.s.。
+\end{theorem}
+\begin{proof}
+这里在更强的条件 $\E X_1^4<\infty$ 下证明；一般情形（Kolmogorov, Etemadi）需要截断，不证。不妨设 $\mu=0$，$S_n=\sum_{i\le n}X_i$。展开 $\E S_n^4$，含单独一次因子 $X_i$ 的项为零，余下
+\[\E S_n^4=n\,\E X_1^4+3n(n-1)(\E X_1^2)^2\le Cn^2 .\]
+故 $\E\sum_n(S_n/n)^4\le\sum_nC/n^2<\infty$，于是 $\sum_n(S_n/n)^4<\infty$ a.s.，通项趋于零。
+\end{proof}
+\begin{remark}
+弱定律说：在每个大的 $n$，偏离的概率小。强定律说：沿几乎每条样本轨道，平均值最终收敛。蒙特卡洛估计的正确性依据于此。可积性是必需的：Cauchy 分布没有期望，其样本均值与单个样本同分布，不收敛。
+\end{remark}
+
+\begin{definition}[特征函数；characteristic function]
+随机向量 $X\in\R^d$ 的特征函数为 $\phi_X(t)=\E e^{\mathrm it\T X}$，$t\in\R^d$。它总存在。若 $X,Y$ 独立，$\phi_{X+Y}=\phi_X\phi_Y$。$\cN(\mu,\sigma^2)$ 的特征函数为 $e^{\mathrm i\mu t-\sigma^2t^2/2}$。
+\end{definition}
+
+\begin{theorem}[唯一性与 Lévy 连续性定理，不证]\label{thm:levy}
+特征函数唯一确定分布。$X_n\xrightarrow dX$ 当且仅当对每个 $t$ 有 $\phi_{X_n}(t)\to\phi_X(t)$。
+\end{theorem}
+
+由此得 Cramér--Wold 判据：$X_n\xrightarrow dX$ 当且仅当对每个 $a\in\R^d$，$a\T X_n\xrightarrow da\T X$。
+
+\begin{theorem}[中心极限定理；central limit theorem, CLT]\label{thm:clt}
+设 $X_i\in\R^d$ 独立同分布，均值 $\mu$，协方差 $\Sigma$ 有限，则 $\sqrt n(\bar X_n-\mu)\xrightarrow d\cN(0,\Sigma)$。
+\end{theorem}
+\begin{proof}
+由 Cramér--Wold 判据化为 $d=1$ 的情形；方差为零时显然，归一化后设 $\mu=0,\sigma^2=1$。由
+$\abs{e^{\mathrm ix}-1-\mathrm ix+x^2/2}\le\min(\abs x^3/6,\,x^2)$ 得
+\[\abs[\Big]{\phi(s)-\Bigl(1-\frac{s^2}2\Bigr)}\le s^2\,\E\min\Bigl(\frac{\abs s\abs{X_1}^3}6,\,X_1^2\Bigr)=o(s^2)\qquad(s\to0),\]
+最后一步用控制收敛，控制函数为 $X_1^2$。$\sqrt n\bar X_n$ 的特征函数为 $\phi(t/\sqrt n)^n$。对模不超过 $1$ 的复数，$\abs{a^n-b^n}\le n\abs{a-b}$。固定 $t$，取 $a=\phi(t/\sqrt n)$，$b=e^{-t^2/(2n)}$，两者都等于 $1-\frac{t^2}{2n}+o(\frac1n)$，故 $\abs{\phi(t/\sqrt n)^n-e^{-t^2/2}}\le n\cdot o(1/n)\to0$。用 Lévy 连续性定理。
+\end{proof}
+\begin{remark}
+大数定律给出极限，中心极限定理给出误差的尺度 $1/\sqrt n$ 和形状。误差减半需要四倍样本。结论只要求二阶矩，不要求原分布接近正态。例如掷 $100$ 次骰子，均值的约 $95\%$ 区间为 $3.5\pm1.96\times\sqrt{35/12}/10\approx3.5\pm0.33$。
+\end{remark}
+
+\begin{theorem}[Slutsky 定理与 delta 方法]\label{thm:slutsky}
+若 $X_n\xrightarrow dX$，$Y_n\xrightarrow Pc$（常数），则 $X_n+Y_n\xrightarrow dX+c$，$Y_nX_n\xrightarrow dcX$。若 $\sqrt n(T_n-\theta)\xrightarrow d\cN(0,\sigma^2)$，$g$ 在 $\theta$ 处可微，则 $\sqrt n(g(T_n)-g(\theta))\xrightarrow d\cN(0,g'(\theta)^2\sigma^2)$。
+\end{theorem}
+\begin{proof}
+先证：若 $U_n\xrightarrow dU$，$R_n\xrightarrow P0$，则 $U_n+R_n\xrightarrow dU$。这是因为
+$\abs{\E e^{\mathrm it(U_n+R_n)}-\E e^{\mathrm itU_n}}\le\E\min(2,\abs{tR_n})\to0$，用定理 \ref{thm:levy}。加法结论取 $U_n=X_n+c$。乘法结论取 $U_n=cX_n$，$R_n=(Y_n-c)X_n$；依分布收敛的序列满足 $\sup_n\P(\abs{X_n}>K)\to0$（$K\to\infty$），故 $R_n\xrightarrow P0$。
+
+delta 方法：写 $g(T_n)-g(\theta)=(g'(\theta)+r(T_n))(T_n-\theta)$，$r$ 在 $\theta$ 处连续且 $r(\theta)=0$。由 $T_n\xrightarrow P\theta$ 得 $r(T_n)\xrightarrow P0$，再用乘法结论。
+\end{proof}
+
+\section{多元 Gauss 分布}
+
+\begin{definition}[多元 Gauss 分布；multivariate Gaussian]
+设 $\mu\in\R^d$，$\Sigma\succeq0$。若 $\phi_X(t)=\exp(\mathrm it\T\mu-\frac12t\T\Sigma t)$，称 $X\sim\cN(\mu,\Sigma)$。等价地，对每个 $a\in\R^d$，$a\T X\sim\cN(a\T\mu,a\T\Sigma a)$（允许方差为零）。
+\end{definition}
+
+\begin{theorem}[基本性质]\label{thm:gauss}
+设 $X\sim\cN(\mu,\Sigma)$。
+\begin{enumerate}
+\item $AX+b\sim\cN(A\mu+b,A\Sigma A\T)$。特别地，若 $Z\sim\cN(0,I)$，$\Sigma=LL\T$，则 $\mu+LZ\sim\cN(\mu,\Sigma)$。
+\item 若 $\Sigma\succ0$，密度为 $f(x)=(2\pi)^{-d/2}(\det\Sigma)^{-1/2}\exp\bigl(-\frac12(x-\mu)\T\Sigma\inv(x-\mu)\bigr)$。
+\item 若 $X=(X_1,X_2)$ 联合 Gauss 且 $\Cov(X_1,X_2)=0$，则 $X_1,X_2$ 独立。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) $\E e^{\mathrm it\T(AX+b)}=e^{\mathrm it\T b}\phi_X(A\T t)=\exp(\mathrm it\T(A\mu+b)-\frac12t\T A\Sigma A\T t)$。(ii) $X$ 与 $\mu+\Sigma^{1/2}Z$ 同分布，$Z$ 的密度为 $(2\pi)^{-d/2}e^{-\norm z^2/2}$，用定理 \ref{thm:cov}，$z=\Sigma^{-1/2}(x-\mu)$，Jacobi 行列式为 $(\det\Sigma)^{-1/2}$。(iii) $\Sigma$ 分块对角，$\phi_X(t_1,t_2)=\phi_{X_1}(t_1)\phi_{X_2}(t_2)$，由特征函数的唯一性知联合分布是乘积。
+\end{proof}
+\begin{remark}
+(iii) 要求联合 Gauss。只有各自边缘是 Gauss 不够：$X\sim\cN(0,1)$，$\xi=\pm1$ 等概率且与 $X$ 独立，$Y=\xi X$ 也是 $\cN(0,1)$，两者不相关但不独立。由 (ii)，等密度面是椭球，主轴方向为 $\Sigma$ 的特征向量，半轴长与 $\sqrt{\lambda_i}$ 成正比。
+\end{remark}
+
+\begin{theorem}[Gauss 分布的条件分布；conditioning]\label{thm:gcond}
+设 $\begin{pmatrix}X_1\\X_2\end{pmatrix}\sim\cN\left(\begin{pmatrix}\mu_1\\\mu_2\end{pmatrix},\begin{pmatrix}\Sigma_{11}&\Sigma_{12}\\\Sigma_{21}&\Sigma_{22}\end{pmatrix}\right)$，$\Sigma_{22}\succ0$。则给定 $X_2=x_2$ 时，
+\[X_1\sim\cN\bigl(\mu_1+\Sigma_{12}\Sigma_{22}\inv(x_2-\mu_2),\ \Sigma_{11}-\Sigma_{12}\Sigma_{22}\inv\Sigma_{21}\bigr).\]
+\end{theorem}
+\begin{proof}
+令 $W=X_1-\Sigma_{12}\Sigma_{22}\inv X_2$。$(W,X_2)$ 是 $X$ 的线性变换，故联合 Gauss，且 $\Cov(W,X_2)=\Sigma_{12}-\Sigma_{12}\Sigma_{22}\inv\Sigma_{22}=0$，所以 $W$ 与 $X_2$ 独立。给定 $X_2=x_2$ 时，$X_1=W+\Sigma_{12}\Sigma_{22}\inv x_2$，$W$ 的分布不变，其均值为 $\mu_1-\Sigma_{12}\Sigma_{22}\inv\mu_2$，协方差为
+$\Cov(W)=\Cov(W,X_1)=\Sigma_{11}-\Sigma_{12}\Sigma_{22}\inv\Sigma_{21}$。
+\end{proof}
+\begin{remark}
+条件均值是观测的线性函数，故 Gauss 情形下最优预测就是线性预测。条件协方差是 Schur 补，它不依赖观测值 $x_2$，可以在观测之前算出。
+\end{remark}
+\begin{example}
+先验 $x\sim\cN(0,4)$，观测 $z=x+v$，$v\sim\cN(0,1)$ 独立。$\Cov(x,z)=4$，$\Var z=5$。观测到 $z=5$ 后，$x$ 的后验为 $\cN(\frac45\cdot5,\,4-\frac{16}5)=\cN(4,0.8)$。
+\end{example}
+
+\section{鞅与 Markov 链}
+
+\begin{definition}[滤过、停时、鞅；filtration, stopping time, martingale]
+滤过是递增的 $\sigma$-代数列 $\cF_0\subseteq\cF_1\subseteq\cdots$，表示到时刻 $n$ 为止的信息。$(M_n)$ 称为鞅，若 $M_n\in L^1$、$M_n$ 是 $\cF_n$-可测的，且 $\E[M_{n+1}\mid\cF_n]=M_n$。改为 $\le$ 称为上鞅 (supermartingale)，改为 $\ge$ 称为下鞅。$\tau:\Omega\to\{0,1,\dots,\infty\}$ 称为停时，若 $\{\tau\le n\}\in\cF_n$ 对所有 $n$ 成立。
+\end{definition}
+
+\begin{theorem}[可选停时定理；optional stopping]\label{thm:ost}
+设 $(M_n)$ 是鞅，$\tau$ 是停时，且存在常数 $N$ 使 $\tau\le N$ a.s.，则 $\E M_\tau=\E M_0$。
+\end{theorem}
+\begin{proof}
+$M_{n\wedge\tau}-M_{(n-1)\wedge\tau}=\1_{\{\tau\ge n\}}(M_n-M_{n-1})$。因 $\{\tau\ge n\}=\{\tau\le n-1\}^c\in\cF_{n-1}$，由提出已知量，右端的条件期望 $\E[\,\cdot\mid\cF_{n-1}]=0$。故 $\E M_{n\wedge\tau}$ 不随 $n$ 变化，取 $n=N$。
+\end{proof}
+\begin{remark}
+公平赌局中，任何只依据过去信息、且在有界时间内停止的策略都不改变期望收益。有界性不能随意去掉：对称随机游动首次到达 $1$ 的时刻 $\tau$ a.s. 有限，但 $\E M_\tau=1\ne0=\E M_0$。
+\end{remark}
+
+\begin{theorem}[鞅收敛定理，不证；martingale convergence]\label{thm:mct}
+若 $(M_n)$ 是鞅或上鞅，且 $\sup_n\E\abs{M_n}<\infty$，则 $M_n$ a.s. 收敛到某个可积随机变量。特别地，非负上鞅总是 a.s. 收敛。
+\end{theorem}
+\begin{remark}
+它是随机形式的“单调有界数列收敛”。随机逼近、随机梯度下降、TD 学习和 Q-learning 的收敛证明，通常构造一个近似的非负上鞅，把它当作随机的 Lyapunov 函数。
+\end{remark}
+
+\begin{definition}[Markov 链；Markov chain]
+设 $S$ 是有限集。$(s_n)$ 称为时齐 Markov 链，若 $\P(s_{n+1}=j\mid s_n=i,s_{n-1},\dots,s_0)=P_{ij}$。$P\ge0$ 且行和为 $1$，称为转移矩阵。若行向量 $\mu$ 是 $s_0$ 的分布，则 $s_n$ 的分布为 $\mu P^n$。满足 $\pi P=\pi$ 的概率向量称为平稳分布 (stationary distribution)。
+\end{definition}
+
+\begin{theorem}[平稳分布与几何收敛]\label{thm:mc}
+设存在 $m$ 使 $P^m$ 的所有元素为正。令 $\delta=\sum_j\min_i(P^m)_{ij}\in(0,1]$。则平稳分布 $\pi$ 存在且唯一，且对任意初始分布 $\mu$，
+\[\norm{\mu P^n-\pi}_{\mathrm{TV}}\le(1-\delta)^{\lfloor n/m\rfloor},\qquad \norm{\mu-\nu}_{\mathrm{TV}}=\tfrac12\sum_j\abs{\mu_j-\nu_j}.\]
+\end{theorem}
+\begin{proof}
+令 $Q=P^m$，$\nu_j=\delta\inv\min_iQ_{ij}$，它是概率向量。若 $\delta=1$，$Q$ 的各行都等于 $\nu$，结论直接成立。若 $\delta<1$，$Q_{ij}=\delta\nu_j+(1-\delta)R_{ij}$，$R\ge0$ 且行和为 $1$。对概率向量 $\mu,\mu'$，$\nu$ 项相消，$(\mu-\mu')Q=(1-\delta)(\mu-\mu')R$。又 $\sum_j\abs{(vR)_j}\le\sum_i\abs{v_i}$，故
+$\norm{\mu Q-\mu'Q}_{\mathrm{TV}}\le(1-\delta)\norm{\mu-\mu'}_{\mathrm{TV}}$。
+
+概率向量的集合是 $\R^{\abs S}$ 的闭子集，因而完备，由 Banach 不动点定理 $Q$ 有唯一不动点 $\pi$。$(\pi P)Q=(\pi Q)P=\pi P$，由唯一性 $\pi P=\pi$。$P$ 的平稳分布都是 $Q$ 的不动点，故唯一。写 $n=km+l$，$\mu P^n-\pi=(\mu P^l-\pi)Q^k$，而总变差距离不超过 $1$。
+\end{proof}
+\begin{remark}
+对有限链，条件等价于链不可约且非周期 (irreducible, aperiodic)。去掉非周期，$P=\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 有平稳分布 $(\frac12,\frac12)$，但分布来回跳动而不收敛。去掉不可约，平稳分布可以不唯一。另外，在不可约条件下有遍历定理 (ergodic theorem)：$\frac1n\sum_{k<n}f(s_k)\to\sum_i\pi_if(i)$ a.s.（不证），它是用单条长轨道估计平均奖励的依据。
+\end{remark}
+\begin{example}
+$P=\begin{pmatrix}0.9&0.1\\0.2&0.8\end{pmatrix}$。由 $\pi P=\pi$ 得 $0.1\pi_1=0.2\pi_2$，$\pi=(\frac23,\frac13)$。特征值为 $1$ 与 $0.7$；这里 $m=1$，$\delta=0.2+0.1=0.3$，收敛速度 $0.7^n$ 与第二特征值一致。
+\end{example}
+
+\section{估计与信息}
+
+\begin{definition}[KL 散度；Kullback--Leibler divergence]
+设 $p,q$ 是密度（或概率质量函数），且 $q(x)=0$ 蕴含 $p(x)=0$。$\KL(p\Vert q)=\E_{X\sim p}\log\frac{p(X)}{q(X)}$。否则定义为 $\infty$。
+\end{definition}
+
+\begin{theorem}[Gibbs 不等式]\label{thm:kl}
+$\KL(p\Vert q)\ge0$，等号当且仅当 $p=q$（几乎处处）。
+\end{theorem}
+\begin{proof}
+$-\log$ 严格凸，由 Jensen 不等式 
+\[\KL(p\Vert q)=\E_p\Bigl[-\log\frac{q(X)}{p(X)}\Bigr]\ge-\log\E_p\frac{q(X)}{p(X)}=-\log\int_{\{p>0\}}q\dd x\ge0 .\]
+等号要求 $q/p$ 在 $\{p>0\}$ 上为常数 $c$ 且 $\int_{\{p>0\}}q=1$，故 $c=1$。若 $\KL(p\Vert q)=\infty$，不等式显然成立。
+\end{proof}
+
+\begin{definition}[极大似然估计；maximum likelihood estimation, MLE]
+设 $X_1,\dots,X_n$ 独立同分布，密度为 $p_{\theta_0}$，$\theta_0\in\Theta$ 未知。$\hat\theta_n\in\argmax_\theta\frac1n\sum_{i=1}^n\log p_\theta(X_i)$ 称为极大似然估计。
+\end{definition}
+
+由大数定律，对每个 $\theta$，目标函数 a.s. 收敛到 $\E_{\theta_0}\log p_\theta(X)=\E_{\theta_0}\log p_{\theta_0}(X)-\KL(p_{\theta_0}\Vert p_\theta)$（设期望有限）。由 Gibbs 不等式，若不同参数对应不同分布，右端仅在 $\theta=\theta_0$ 最大。所以极大似然近似地最小化到真实分布的 KL 散度；要由此推出 $\hat\theta_n\to\theta_0$，还需要收敛对 $\theta$ 一致，例如 $\Theta$ 紧且 $\log p_\theta(x)$ 对 $\theta$ 连续并被可积函数控制。
+
+\begin{example}
+线性模型 $y=Ax+\eps$，$\eps\sim\cN(0,\sigma^2I)$。对数似然为 $-\frac1{2\sigma^2}\norm{y-Ax}^2+\text{常数}$，故极大似然就是最小二乘。若再设先验 $x\sim\cN(0,\tau^2I)$，最大化后验得岭回归 $\min\norm{y-Ax}^2+\frac{\sigma^2}{\tau^2}\norm x^2$，解为 $(A\T A+\frac{\sigma^2}{\tau^2}I)\inv A\T y$。
+\end{example}
+
+\begin{theorem}[Cramér--Rao 下界]\label{thm:cr}
+设 $\theta$ 属于开区间，$p_\theta$ 的支撑与 $\theta$ 无关，对 $\theta$ 可微，且下面两处求导与积分可交换。令得分函数 (score) $s_\theta(x)=\partial_\theta\log p_\theta(x)$，Fisher 信息 $I(\theta)=\E_\theta s_\theta(X)^2\in(0,\infty)$。则 $\E_\theta s_\theta(X)=0$，且对任意方差有限的无偏估计 $T(X)$（$\E_\theta T=\theta$），
+\[\Var_\theta T\ge\frac1{I(\theta)}.\]
+$n$ 个独立同分布样本的 Fisher 信息为 $nI(\theta)$。
+\end{theorem}
+\begin{proof}
+$\E_\theta s_\theta=\int\partial_\theta p_\theta\dd x=\partial_\theta1=0$。又
+$\Cov_\theta(T,s_\theta)=\int T\,\partial_\theta p_\theta\dd x=\partial_\theta\E_\theta T=1$。由 Cauchy--Schwarz，$1\le\Var_\theta(T)\,I(\theta)$。独立样本的得分是各样本得分之和，方差相加。
+\end{proof}
+\begin{remark}
+Fisher 信息衡量分布随参数变化的灵敏程度，也是 KL 散度的局部二阶系数：在正则条件下 $\KL(p_\theta\Vert p_{\theta+h})=\frac12I(\theta)h^2+o(h^2)$。自然梯度和 TRPO 用的度量就是它的矩阵形式。例如 $\cN(\theta,\sigma^2)$，$I(\theta)=1/\sigma^2$，样本均值的方差 $\sigma^2/n$ 恰好达到下界。
+\end{remark}
