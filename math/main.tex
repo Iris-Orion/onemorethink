@@ -1,0 +1,50 @@
+\documentclass[11pt,a4paper,fontset=fandol]{ctexart}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=2.2em}
+\setlist[enumerate]{label=(\roman*)}
+\allowdisplaybreaks
+\newtheoremstyle{zh}{8pt}{6pt}{\normalfont}{}{\bfseries}{}{0.8em}{}
+\theoremstyle{zh}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{definition}[theorem]{定义}
+\newtheorem{example}[theorem]{例}
+\newtheorem*{remark}{解释}
+\renewcommand{\proofname}{\normalfont\bfseries 证明}
+\ctexset{section={format=\Large\bfseries},subsection={format=\large\bfseries}}
+\newcommand{\R}{\mathbb R}\newcommand{\C}{\mathbb C}\newcommand{\F}{\mathbb F}\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}\renewcommand{\P}{\mathbb P}
+\newcommand{\cF}{\mathcal F}\newcommand{\cG}{\mathcal G}\newcommand{\cH}{\mathcal H}\newcommand{\cN}{\mathcal N}
+\newcommand{\T}{^{\mathsf T}}\newcommand{\inv}{^{-1}}\newcommand{\1}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}\newcommand{\dd}{\,\mathrm d}
+\newcommand{\ran}{\operatorname{ran}}\renewcommand{\ker}{\operatorname{ker}}
+\DeclareMathOperator{\rank}{rank}\DeclareMathOperator{\tr}{tr}\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\spn}{span}\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Var}{Var}\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\RePart}{Re}\renewcommand{\Re}{\RePart}
+\DeclareMathOperator*{\argmin}{arg\,min}\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\ip}{\langle}{\rangle}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\title{\vspace{-3.5em}\bfseries 线性代数与概率论基础}\author{}\date{}
+\pagestyle{plain}
+\makeatletter\usepackage{etoolbox}\patchcmd{\l@section}{1.0em}{0.05em}{}{\GenericWarning{}{PATCHFAIL}}\makeatother
+\begin{document}
+\maketitle\vspace{-3em}
+本讲义给出学习强化学习与控制理论之前必须掌握的线性代数和概率论。每个结果都写明条件，并给出证明；少数证明需要较长测度论准备的结果只陈述，标为“不证”，出处见附录。定理后的“解释”说明它的含义、条件为什么需要、以及用在哪里。首次出现的术语附英文，方便之后阅读英文讲义。
+
+预备知识：微积分、集合与映射、矩阵的基本运算。
+\tableofcontents
+\newpage
+\part*{第一部分\quad 线性代数}\addcontentsline{toc}{part}{第一部分\quad 线性代数}
+\input{la}
+\newpage
+\part*{第二部分\quad 概率论}\addcontentsline{toc}{part}{第二部分\quad 概率论}
+\input{prob}
+\newpage
+\part*{第三部分\quad 在强化学习与控制中的应用}\addcontentsline{toc}{part}{第三部分\quad 在强化学习与控制中的应用}
+\input{app}
+\end{document}

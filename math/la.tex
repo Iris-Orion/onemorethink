@@ -1,0 +1,411 @@
+记号：$\F$ 表示 $\R$ 或 $\C$。向量默认是列向量，$A\T$ 是转置，$A^*=\overline{A}\T$ 是共轭转置。
+
+\section{向量空间与线性映射}
+
+\begin{definition}[线性无关、基、维数；linear independence, basis, dimension]
+设 $V$ 是 $\F$ 上的向量空间。向量 $v_1,\dots,v_k$ 称为线性无关，若 $\sum_i c_iv_i=0$ 蕴含所有 $c_i=0$。$\spn(v_1,\dots,v_k)$ 是它们全体线性组合的集合。线性无关且张成 $V$ 的向量组称为 $V$ 的基。基的元素个数称为维数 $\dim V$。
+\end{definition}
+
+维数的定义要有意义，必须证明任意两组基的元素个数相同。
+
+\begin{theorem}[替换引理；Steinitz exchange lemma]
+设 $u_1,\dots,u_m$ 线性无关，$w_1,\dots,w_n$ 张成 $V$，则 $m\le n$。因此有限维空间的任意两组基元素个数相同。
+\end{theorem}
+\begin{proof}
+归纳地证明：对 $0\le j\le \min(m,n)$，重排 $w$ 的编号后，$u_1,\dots,u_j,w_{j+1},\dots,w_n$ 张成 $V$。$j=0$ 是假设。设对 $j$ 成立且 $j<\min(m,n)$，写
+\[u_{j+1}=\sum_{i\le j}a_iu_i+\sum_{i>j}b_iw_i .\]
+$b_i$ 不全为零，否则与 $u$ 线性无关矛盾。重排使 $b_{j+1}\ne0$，则 $w_{j+1}$ 可由 $u_1,\dots,u_{j+1},w_{j+2},\dots,w_n$ 表示，故这组向量仍张成 $V$。
+
+若 $m>n$，取 $j=n$，得 $u_1,\dots,u_n$ 张成 $V$，于是 $u_{n+1}$ 是它们的线性组合，矛盾。对两组基互换角色各用一次，得个数相同。
+\end{proof}
+\begin{remark}
+维数是空间本身的性质，与基的选取无关。以下推论会反复使用：$n$ 维空间中，$n$ 个线性无关的向量自动是基；线性无关组总能扩充为基。
+\end{remark}
+
+\begin{definition}[线性映射及其矩阵；linear map, matrix]
+$T:V\to W$ 称为线性映射，若 $T(\alpha x+\beta y)=\alpha Tx+\beta Ty$。$\ker T=\{x:Tx=0\}$ 称为核或零空间 (null space)，$\ran T=\{Tx:x\in V\}$ 称为像或列空间 (range, column space)，$\rank T=\dim\ran T$ 称为秩。取定 $V$ 的基 $(v_j)$ 与 $W$ 的基 $(w_i)$，由 $Tv_j=\sum_i a_{ij}w_i$ 定义的 $A=(a_{ij})$ 称为 $T$ 的矩阵，其第 $j$ 列是 $Tv_j$ 的坐标。
+\end{definition}
+
+设 $S$、$T$ 的矩阵为 $A$、$B$，则 $S\circ T$ 的矩阵的第 $j$ 列是 $A$ 作用于 $B$ 的第 $j$ 列，也就是 $AB$。矩阵乘法就是映射的复合，所以它满足结合律，一般不满足交换律。对 $V=W$，换一组基相当于把 $A$ 换成 $S\inv AS$，称为相似 (similar)。秩、行列式、迹和特征值在相似变换下不变。
+
+\begin{theorem}[秩--零化度定理；rank--nullity theorem]
+设 $V$ 有限维，$T:V\to W$ 线性，则
+\[\dim\ker T+\rank T=\dim V .\]
+\end{theorem}
+\begin{proof}
+取 $\ker T$ 的基 $u_1,\dots,u_k$，扩充为 $V$ 的基 $u_1,\dots,u_k,v_1,\dots,v_r$。只需证 $Tv_1,\dots,Tv_r$ 是 $\ran T$ 的基。张成：$T(\sum a_iu_i+\sum b_jv_j)=\sum b_jTv_j$。线性无关：若 $\sum b_jTv_j=0$，则 $\sum b_jv_j\in\ker T$，可写成 $\sum a_iu_i$；由基的线性无关性，所有 $b_j=0$。
+\end{proof}
+\begin{remark}
+输入空间的维数分成两部分：被压缩为零的方向和保留下来的方向。对方阵，它说明单射与满射等价：$\ker A=\{0\}$ 当且仅当 $\rank A=n$。
+\end{remark}
+
+\begin{theorem}[行秩等于列秩；row rank equals column rank]
+对任意 $A\in\F^{m\times n}$，$\rank A=\rank A\T$。
+\end{theorem}
+\begin{proof}
+设 $r=\rank A$，$C\in\F^{m\times r}$ 的列是 $\ran A$ 的基。$A$ 的每一列是 $C$ 的列的组合，故 $A=CR$，$R\in\F^{r\times n}$。于是 $A$ 的每一行是 $R$ 的 $r$ 个行的组合，行秩 $\le r$，即 $\rank A\T\le\rank A$。对 $A\T$ 用同一结论得反向不等式。
+\end{proof}
+\begin{remark}
+分解 $A=CR$ 称为满秩分解。秩 $r$ 的 $m\times n$ 矩阵只含 $r(m+n)$ 量级的信息，这是低秩近似的出发点。由 $\ran(AB)\subseteq\ran A$ 及转置还得到 $\rank(AB)\le\min(\rank A,\rank B)$。
+\end{remark}
+
+\begin{theorem}[线性方程组的解；solvability of linear systems]\label{thm:solve}
+设 $A\in\F^{m\times n}$。$Ax=b$ 有解当且仅当 $b\in\ran A$，即 $\rank[A\;\,b]=\rank A$。若 $x_p$ 是一个解，则解集为 $x_p+\ker A$，其维数为 $n-\rank A$。
+\end{theorem}
+\begin{proof}
+$Ax$ 是 $A$ 的列以 $x$ 的分量为系数的组合，故第一条是定义；而 $b\in\ran A$ 等价于添加列 $b$ 不增加列空间的维数。若 $Ax=b$，则 $A(x-x_p)=0$，反之亦然。维数由秩--零化度定理得到。
+\end{proof}
+
+\begin{theorem}[可逆的等价条件；invertible matrix theorem]
+设 $A\in\F^{n\times n}$。下列条件等价：(i) $A$ 可逆；(ii) $\ker A=\{0\}$；(iii) $\rank A=n$；(iv) 对每个 $b$，$Ax=b$ 有唯一解；(v) $\det A\neq0$；(vi) $0$ 不是 $A$ 的特征值。
+\end{theorem}
+\begin{proof}
+(ii)$\Leftrightarrow$(iii) 是秩--零化度定理。(ii) 与 (iii) 合起来等价于 $x\mapsto Ax$ 是双射，即 (iv)；双射的逆映射仍线性，故 (iv)$\Leftrightarrow$(i)。(v) 见定理 \ref{thm:det}。(vi) 是 (ii) 的否定形式：$0$ 是特征值当且仅当存在 $x\ne0$ 使 $Ax=0$。
+\end{proof}
+
+\begin{example}
+$A=\begin{pmatrix}1&2&3\\2&4&6\end{pmatrix}$ 的秩为 $1$，$\dim\ker A=3-1=2$，$\ker A=\spn\{(-2,1,0)\T,(-3,0,1)\T\}$。$Ax=b$ 有解当且仅当 $b_2=2b_1$。
+\end{example}
+
+\section{行列式、特征值与三角化}
+
+\begin{definition}[行列式；determinant]
+$\displaystyle\det A=\sum_{\sigma\in S_n}\sgn(\sigma)\prod_{j=1}^n a_{\sigma(j)j}$，其中 $S_n$ 是 $\{1,\dots,n\}$ 的全体置换。
+\end{definition}
+
+由定义，$\det$ 对每一列线性；若两列相同，把 $\sigma$ 与它复合该两列的对换配对，各项相消，故 $\det A=0$。这样的函数称为交错多线性函数，它交换两列时变号。
+
+\begin{theorem}[行列式的基本性质]\label{thm:det}
+设 $A,B\in\F^{n\times n}$。
+\begin{enumerate}
+\item 若 $f:\F^{n\times n}\to\F$ 关于列是交错多线性的，则 $f(A)=f(I)\det A$。
+\item $\det(AB)=\det A\det B$，$\det A\T=\det A$。
+\item $A$ 可逆当且仅当 $\det A\ne0$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) 把第 $j$ 列写成 $\sum_i a_{ij}e_i$，由多线性展开得
+$f(A)=\sum_{i_1,\dots,i_n}a_{i_11}\cdots a_{i_nn}f(e_{i_1},\dots,e_{i_n})$。有重复指标的项为零，其余项 $f(e_{\sigma(1)},\dots,e_{\sigma(n)})=\sgn(\sigma)f(I)$。
+
+(ii) 固定 $A$，$f(B)=\det(AB)$ 的列是 $Ab_1,\dots,Ab_n$，故 $f$ 关于 $B$ 的列交错多线性，$f(I)=\det A$，用 (i)。转置：在定义中以 $\sigma\inv$ 代 $\sigma$，且 $\sgn\sigma=\sgn\sigma\inv$。
+
+(iii) 若 $A$ 可逆，$\det A\det A\inv=1$，故 $\det A\neq0$。若不可逆，某一列是其余列的组合，由多线性和交错性 $\det A=0$。
+\end{proof}
+\begin{remark}
+实矩阵的 $\abs{\det A}$ 是线性映射 $x\mapsto Ax$ 对体积的放大倍数，符号表示是否翻转定向。乘法公式即“放大倍数相乘”。概率密度换元公式中的 Jacobi 行列式来源于此。
+\end{remark}
+
+\begin{definition}[特征值；eigenvalue, eigenvector]
+若 $Ax=\lambda x$ 且 $x\neq0$，称 $\lambda\in\C$ 为 $A$ 的特征值，$x$ 为特征向量。特征值是特征多项式 $p_A(\lambda)=\det(\lambda I-A)$ 的根。$\lambda$ 作为根的重数称为代数重数，$\dim\ker(A-\lambda I)$ 称为几何重数。$\rho(A)=\max_i\abs{\lambda_i}$ 称为谱半径 (spectral radius)。
+\end{definition}
+
+由代数基本定理，$n$ 阶复矩阵恰有 $n$ 个特征值（计代数重数）。比较 $p_A$ 的系数得 $\tr A=\sum\lambda_i$，$\det A=\prod\lambda_i$。
+
+\begin{theorem}[可对角化；diagonalization]\label{thm:diag}
+属于不同特征值的特征向量线性无关。$A\in\C^{n\times n}$ 可写成 $A=S\Lambda S\inv$（$\Lambda$ 对角）当且仅当 $A$ 有 $n$ 个线性无关的特征向量。特别地，有 $n$ 个互异特征值的矩阵可对角化。
+\end{theorem}
+\begin{proof}
+设不同特征值对应的 $x_1,\dots,x_k$ 线性相关，取项数最少的非平凡关系，重新编号后为 $\sum_{i=1}^m c_ix_i=0$，所有 $c_i\ne0$，且 $m\ge2$。用 $A-\lambda_mI$ 作用得 $\sum_{i<m}c_i(\lambda_i-\lambda_m)x_i=0$，这是更短的非平凡关系，矛盾。
+
+$A=S\Lambda S\inv$ 等价于 $AS=S\Lambda$ 且 $S$ 可逆，逐列看就是 $S$ 的列为 $n$ 个线性无关的特征向量。
+\end{proof}
+\begin{remark}
+在特征向量的坐标下，$A$ 只是各坐标的伸缩，故 $A^k=S\Lambda^kS\inv$。例如 $A=\begin{pmatrix}2&1\\1&2\end{pmatrix}$ 的特征值为 $3,1$，特征向量为 $(1,1)\T,(1,-1)\T$，于是
+\[A^k=\tfrac12\begin{pmatrix}3^k+1&3^k-1\\3^k-1&3^k+1\end{pmatrix}.\]
+不是所有矩阵都可对角化：$\begin{pmatrix}0&1\\0&0\end{pmatrix}$ 的特征值全为 $0$，只有一个线性无关的特征向量。
+\end{remark}
+
+\begin{theorem}[Schur 三角化；Schur decomposition]\label{thm:schur}
+对任意 $A\in\C^{n\times n}$，存在酉矩阵 $U$（$U^*U=I$）使 $A=UTU^*$，$T$ 上三角，对角元为 $A$ 的特征值，且可按任意指定的次序排列。
+\end{theorem}
+\begin{proof}
+对 $n$ 归纳，$n=1$ 显然。取指定的第一个特征值 $\lambda_1$ 的单位特征向量 $u_1$，扩充为标准正交基，组成酉矩阵 $U_1$。则
+$U_1^*AU_1=\begin{pmatrix}\lambda_1&w^*\\0&A'\end{pmatrix}$，$A'$ 的特征值是其余 $n-1$ 个。由归纳假设 $A'=U'T'U'^*$，取 $U=U_1\diag(1,U')$。
+\end{proof}
+\begin{remark}
+Schur 分解对所有方阵成立，变换矩阵又是酉的，所以在证明中比对角化更可靠，数值计算特征值也以它为目标。更精细的标准形是 Jordan 标准形 (Jordan form)：每个复方阵相似于块对角矩阵，每块为 $\lambda I+N$，$N$ 仅上次对角线为 $1$（不证）。
+\end{remark}
+
+\begin{theorem}[Cayley--Hamilton 定理]\label{thm:ch}
+设 $p_A$ 是 $A\in\F^{n\times n}$ 的特征多项式，则 $p_A(A)=0$。
+\end{theorem}
+\begin{proof}
+由 Schur 三角化 $p_A(A)=Up_A(T)U^*$，$p_A(T)=\prod_{i=1}^n(T-t_{ii}I)$。设 $E_k=\spn(e_1,\dots,e_k)$，$E_0=\{0\}$。$T$ 上三角，故 $(T-t_{kk}I)E_k\subseteq E_{k-1}$。各因子可交换，依次用 $k=n,n-1,\dots,1$ 的因子作用，$E_n$ 被映到 $E_0$，故 $p_A(T)=0$。
+\end{proof}
+\begin{remark}
+$A^n$ 可用 $I,A,\dots,A^{n-1}$ 线性表示，因而所有更高次幂也可以。控制理论中能控性矩阵只需写到 $A^{n-1}B$，原因就在这里（定理 \ref{thm:ctrb}）。验证：$A=\begin{pmatrix}2&1\\1&2\end{pmatrix}$，$p_A(\lambda)=\lambda^2-4\lambda+3$，$A^2-4A+3I=\begin{pmatrix}5&4\\4&5\end{pmatrix}-\begin{pmatrix}8&4\\4&8\end{pmatrix}+\begin{pmatrix}3&0\\0&3\end{pmatrix}=0$。不能把 $A$ 直接代入 $\det(\lambda I-A)$ 来“证明”，因为 $\lambda$ 在那里是标量。
+\end{remark}
+
+\begin{theorem}[谱半径与矩阵幂；powers and Neumann series]\label{thm:power}
+设 $A\in\C^{n\times n}$。
+\begin{enumerate}
+\item 对任意 $\eps>0$，存在可逆矩阵 $S$ 使 $\norm{S\inv AS}_\infty\le\rho(A)+\eps$，其中 $\norm{M}_\infty=\max_i\sum_j\abs{m_{ij}}$。
+\item $A^k\to0$ 当且仅当 $\rho(A)<1$。
+\item 若 $\rho(A)<1$，则 $I-A$ 可逆，且 $(I-A)\inv=\sum_{k=0}^\infty A^k$。
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) 设 $A=UTU^*$，$D=\diag(1,\delta,\dots,\delta^{n-1})$。$(D\inv TD)_{ij}=t_{ij}\delta^{j-i}$，对角元不变，严格上三角部分随 $\delta\to0$ 趋于零。取 $\delta$ 足够小，$S=UD$。
+
+(ii) 若 $\rho(A)<1$，取 $\eps$ 使 $q=\rho(A)+\eps<1$，$B=S\inv AS$，则 $\norm{A^k}_\infty=\norm{SB^kS\inv}_\infty\le\norm S_\infty\norm{S\inv}_\infty q^k\to0$。反之若 $Ax=\lambda x$，$x\ne0$，$\abs\lambda\ge1$，则 $\norm{A^kx}=\abs\lambda^k\norm x\not\to0$。
+
+(iii) 由 (ii) 的估计级数绝对收敛，而 $(I-A)\sum_{k=0}^{K}A^k=I-A^{K+1}\to I$。
+\end{proof}
+\begin{remark}
+离散系统 $x_{k+1}=Ax_k$ 渐近稳定当且仅当 $\rho(A)<1$。这里的条件是谱半径，不是某个特定范数小于 $1$：$A=\begin{pmatrix}0.5&10\\0&0.5\end{pmatrix}$ 稳定，但 $\norm{A^kx}$ 起初可能大幅增长。(iii) 就是策略价值 $V=(I-\gamma P)\inv r$ 的来源。
+\end{remark}
+
+\section{内积、正交投影与最小二乘}
+
+本节 $V$ 是 $\F$ 上的内积空间，$\ip{x,y}$ 对第一个变量线性，$\ip{y,x}=\overline{\ip{x,y}}$，$\ip{x,x}>0$（$x\ne0$），$\norm x=\sqrt{\ip{x,x}}$。$\R^n$ 上取 $\ip{x,y}=x\T y$。
+
+\begin{theorem}[Cauchy--Schwarz 不等式]\label{thm:cs}
+$\abs{\ip{x,y}}\le\norm x\norm y$，等号成立当且仅当 $x,y$ 线性相关。因此 $\norm{x+y}\le\norm x+\norm y$。
+\end{theorem}
+\begin{proof}
+$y=0$ 时显然。否则令 $c=\ip{x,y}/\norm y^2$，则 $\ip{x-cy,y}=0$，由勾股定理 $\norm x^2=\norm{x-cy}^2+\abs c^2\norm y^2\ge\abs{\ip{x,y}}^2/\norm y^2$，等号当且仅当 $x=cy$。三角不等式：$\norm{x+y}^2=\norm x^2+2\Re\ip{x,y}+\norm y^2\le(\norm x+\norm y)^2$。
+\end{proof}
+\begin{remark}
+证明的内容是：$x$ 在 $y$ 方向上的投影不长于 $x$。它只用到内积公理，所以对随机变量的内积 $\ip{X,Y}=\E[XY]$ 同样成立，由此得相关系数落在 $[-1,1]$。
+\end{remark}
+
+\begin{theorem}[正交投影；orthogonal projection theorem]\label{thm:proj}
+设 $M$ 是 $V$ 的有限维子空间，$x\in V$。存在唯一的 $p\in M$ 使 $\norm{x-p}=\min_{m\in M}\norm{x-m}$。它由 $x-p\perp M$ 唯一刻画；若 $q_1,\dots,q_k$ 是 $M$ 的标准正交基，则 $p=\sum_i\ip{x,q_i}q_i$。因此 $V=M\oplus M^\perp$。
+\end{theorem}
+\begin{proof}
+令 $p=\sum_i\ip{x,q_i}q_i$，则对每个 $j$ 有 $\ip{x-p,q_j}=0$，故 $x-p\perp M$。对任意 $m\in M$，$p-m\in M$，由勾股定理
+\[\norm{x-m}^2=\norm{x-p}^2+\norm{p-m}^2\ge\norm{x-p}^2,\]
+等号当且仅当 $m=p$。若 $p'\in M$ 也满足 $x-p'\perp M$，则 $p-p'\in M\cap M^\perp=\{0\}$。
+\end{proof}
+\begin{remark}
+最近点等价于误差与子空间正交。最小二乘、条件期望（定理 \ref{thm:l2}）和 Kalman 滤波都是这一条定理在不同内积空间中的形式。标准正交基的存在由 Gram--Schmidt 过程保证，见定理 \ref{thm:qr}；其构造只用到向一维子空间的投影，没有循环论证。
+\end{remark}
+
+\begin{theorem}[QR 分解；Gram--Schmidt, QR factorization]\label{thm:qr}
+设 $A\in\R^{m\times n}$ 列满秩，则存在唯一的 $Q\in\R^{m\times n}$（$Q\T Q=I$）和对角元为正的上三角矩阵 $R$，使 $A=QR$。
+\end{theorem}
+\begin{proof}
+设 $a_j$ 为 $A$ 的列。依次令 $\tilde q_j=a_j-\sum_{i<j}(q_i\T a_j)q_i$，$q_j=\tilde q_j/\norm{\tilde q_j}$。由列线性无关 $\tilde q_j\ne0$，且 $q_j\perp q_1,\dots,q_{j-1}$，$\spn(q_1,\dots,q_j)=\spn(a_1,\dots,a_j)$。移项得 $a_j=\norm{\tilde q_j}q_j+\sum_{i<j}(q_i\T a_j)q_i$，即 $A=QR$。唯一性：比较各列，$r_{11}q_1=a_1$ 与 $r_{11}>0$ 确定 $q_1,r_{11}$，之后每步同理。
+\end{proof}
+
+\begin{theorem}[四个基本子空间；four fundamental subspaces]\label{thm:four}
+对 $A\in\R^{m\times n}$，$\ker A\T=(\ran A)^\perp$，$\ker A=(\ran A\T)^\perp$。因此
+\[\R^m=\ran A\oplus\ker A\T,\qquad \R^n=\ran A\T\oplus\ker A .\]
+\end{theorem}
+\begin{proof}
+$y\perp\ran A$ 当且仅当对所有 $x$ 有 $0=y\T Ax=(A\T y)\T x$，当且仅当 $A\T y=0$。以 $A\T$ 代 $A$ 得第二式，直和分解来自定理 \ref{thm:proj}。
+\end{proof}
+
+\begin{theorem}[最小二乘；least squares, normal equations]\label{thm:ls}
+设 $A\in\R^{m\times n}$，$b\in\R^m$。$\hat x$ 使 $\norm{Ax-b}^2$ 最小当且仅当
+\[A\T A\hat x=A\T b .\]
+该方程总有解。解唯一当且仅当 $A$ 列满秩，此时 $\hat x=(A\T A)\inv A\T b$，$b$ 在 $\ran A$ 上的投影矩阵为 $P=A(A\T A)\inv A\T$，且 $P^2=P=P\T$。
+\end{theorem}
+\begin{proof}
+由定理 \ref{thm:proj}，最小值在 $A\hat x$ 等于 $b$ 到 $\ran A$ 的投影时取到，这总能实现；其刻画为 $b-A\hat x\in(\ran A)^\perp=\ker A\T$，即法方程。又 $\ker A\T A=\ker A$，因为 $A\T Ax=0$ 蕴含 $\norm{Ax}^2=x\T A\T Ax=0$。故解唯一当且仅当 $\ker A=\{0\}$。其余直接计算。
+\end{proof}
+\begin{example}
+用 $y=c+dt$ 拟合 $(0,1),(1,2),(2,4)$：法方程为 $\begin{pmatrix}3&3\\3&5\end{pmatrix}\begin{pmatrix}c\\d\end{pmatrix}=\begin{pmatrix}7\\10\end{pmatrix}$，解得 $c=5/6$，$d=3/2$。残差 $(1/6,-1/3,1/6)$ 与 $(1,1,1)$、$(0,1,2)$ 都正交。
+\end{example}
+\begin{remark}
+数值上通常不直接形成 $A\T A$，因为它把条件数平方；用 QR 分解解 $R\hat x=Q\T b$ 更稳定。
+\end{remark}
+
+\section{对称矩阵与正定性}
+
+\begin{theorem}[实对称矩阵的谱定理；spectral theorem]\label{thm:spec}
+$A\in\R^{n\times n}$ 对称当且仅当存在正交矩阵 $Q$ 与实对角矩阵 $\Lambda$ 使
+\[A=Q\Lambda Q\T=\sum_{i=1}^n\lambda_iq_iq_i\T .\]
+\end{theorem}
+\begin{proof}
+充分性显然。必要性分三步。
+
+特征值为实数：设 $Ax=\lambda x$，$x\in\C^n$，$\norm x=1$，则 $\lambda=x^*Ax$，而 $\overline{x^*Ax}=x^*A^*x=x^*Ax$，故 $\lambda\in\R$。此时 $A-\lambda I$ 是奇异实矩阵，有实特征向量。
+
+正交补不变：取单位实特征向量 $q_1$。若 $y\perp q_1$，则 $q_1\T Ay=(Aq_1)\T y=\lambda_1q_1\T y=0$，故 $A$ 把 $q_1^\perp$ 映入自身。
+
+归纳：$A$ 在 $q_1^\perp$ 的标准正交基下仍是对称矩阵，阶数为 $n-1$，由归纳假设它有标准正交的特征向量基，连同 $q_1$ 即为所求。
+\end{proof}
+\begin{remark}
+对称矩阵没有不可对角化的情形，而且特征向量可取为标准正交。几何上，它是沿 $n$ 个互相垂直的轴做伸缩。对复 Hermite 矩阵（$A=A^*$）结论同样成立，$Q$ 换成酉矩阵。
+\end{remark}
+
+以下把对称矩阵的特征值排成 $\lambda_1\ge\lambda_2\ge\dots\ge\lambda_n$。
+
+\begin{theorem}[Courant--Fischer 极小极大原理]\label{thm:cf}
+设 $A$ 实对称，则
+\[\lambda_k=\max_{\dim S=k}\;\min_{x\in S,\norm x=1}x\T Ax=\min_{\dim S=n-k+1}\;\max_{x\in S,\norm x=1}x\T Ax .\]
+特别地，$\lambda_n\norm x^2\le x\T Ax\le\lambda_1\norm x^2$。
+\end{theorem}
+\begin{proof}
+取 $S=\spn(q_1,\dots,q_k)$，其中单位向量 $x=\sum_{i\le k}c_iq_i$ 满足 $x\T Ax=\sum_{i\le k}\lambda_ic_i^2\ge\lambda_k$，在 $x=q_k$ 取等。反之任取 $k$ 维 $S$，它与 $n-k+1$ 维的 $\spn(q_k,\dots,q_n)$ 的维数之和大于 $n$，故有公共单位向量 $x$，$x\T Ax=\sum_{i\ge k}\lambda_ic_i^2\le\lambda_k$，所以 $\min_S\le\lambda_k$。第二式对 $-A$ 用第一式。
+\end{proof}
+\begin{remark}
+特征值由此成为优化问题的最优值。直接推论是特征值的稳定性 (Weyl)：$\abs{\lambda_k(A+E)-\lambda_k(A)}\le\norm E_2$，因为 $\abs{x\T Ex}\le\norm E_2$ 对所有单位向量一致成立。主成分分析的第一主方向就是使 $x\T\Sigma x$ 最大的 $q_1$。
+\end{remark}
+
+\begin{definition}[正定；positive definite]
+实对称矩阵 $A$ 称为正定，记 $A\succ0$，若对所有 $x\ne0$ 有 $x\T Ax>0$；称为半正定，记 $A\succeq0$，若 $x\T Ax\ge0$。$A\succeq B$ 指 $A-B\succeq0$。
+\end{definition}
+
+\begin{theorem}[Schur 补；Schur complement]\label{thm:sc}
+设 $M=\begin{pmatrix}A&B\\B\T&C\end{pmatrix}$ 对称，$A$ 可逆，$S=C-B\T A\inv B$。则
+\[M=\begin{pmatrix}I&0\\B\T A\inv&I\end{pmatrix}\begin{pmatrix}A&0\\0&S\end{pmatrix}\begin{pmatrix}I&A\inv B\\0&I\end{pmatrix}.\]
+因此 $\det M=\det A\det S$；$M\succ0$ 当且仅当 $A\succ0$ 且 $S\succ0$；当 $A\succ0$ 时，$M\succeq0$ 当且仅当 $S\succeq0$，且
+\[\min_x\begin{pmatrix}x\\y\end{pmatrix}\T M\begin{pmatrix}x\\y\end{pmatrix}=y\T Sy,\qquad x^\star=-A\inv By .\]
+\end{theorem}
+\begin{proof}
+分解式直接相乘验证，两侧三角矩阵的行列式为 $1$。由分解式，
+\[\begin{pmatrix}x\\y\end{pmatrix}\T M\begin{pmatrix}x\\y\end{pmatrix}=(x+A\inv By)\T A(x+A\inv By)+y\T Sy .\]
+变量替换 $(x,y)\mapsto(x+A\inv By,y)$ 可逆，正定性的结论随之成立。$A\succ0$ 时对 $x$ 取最小即令第一项为零。
+\end{proof}
+\begin{remark}
+这就是矩阵形式的配方法：先消去一部分变量，剩下的二次型就是 Schur 补。LQR 的 Riccati 递推（定理 \ref{thm:lqr}）和 Gauss 条件协方差（定理 \ref{thm:gcond}）都是 Schur 补。
+\end{remark}
+
+\begin{theorem}[正定的等价条件]\label{thm:pd}
+设 $A$ 实对称，下列条件等价：(i) $A\succ0$；(ii) 所有特征值为正；(iii) 存在可逆矩阵 $B$ 使 $A=B\T B$；(iv) 所有顺序主子式为正 (Sylvester 判据)。
+\end{theorem}
+\begin{proof}
+(i)$\Rightarrow$(ii)：$\lambda_i=q_i\T Aq_i>0$。(ii)$\Rightarrow$(iii)：取 $B=\Lambda^{1/2}Q\T$。(iii)$\Rightarrow$(i)：$x\T Ax=\norm{Bx}^2>0$。
+
+(i)$\Rightarrow$(iv)：对只有前 $k$ 个分量非零的 $x$ 应用定义，知 $k$ 阶顺序主子矩阵正定，其行列式是正特征值之积。(iv)$\Rightarrow$(i)：对 $n$ 归纳。设 $A=\begin{pmatrix}A'&b\\b\T&c\end{pmatrix}$，由归纳假设 $A'\succ0$，由定理 \ref{thm:sc}，$s=c-b\T A'^{-1}b=\det A/\det A'>0$，故 $A\succ0$。
+\end{proof}
+\begin{remark}
+(iii) 中 $B$ 可取为对角元为正的上三角矩阵（对 $B$ 做 QR 分解，$B\T B=R\T R$），这就是 Cholesky 分解。注意半正定不能用“顺序主子式非负”判断，反例为 $\diag(0,-1)$。
+\end{remark}
+
+\begin{theorem}[矩阵求逆引理；Woodbury identity]\label{thm:wood}
+设 $A$、$C$ 可逆，且 $C\inv+VA\inv U$ 可逆，则
+\[(A+UCV)\inv=A\inv-A\inv U(C\inv+VA\inv U)\inv VA\inv .\]
+\end{theorem}
+\begin{proof}
+记 $K=C\inv+VA\inv U$。右端左乘 $A+UCV$ 得
+$I+UCVA\inv-(U+UCVA\inv U)K\inv VA\inv$。因 $U+UCVA\inv U=UC(C\inv+VA\inv U)=UCK$，后两项相消，结果为 $I$。
+\end{proof}
+\begin{remark}
+若 $A\inv$ 已知而修正项的秩 $k\ll n$，只需再求一个 $k$ 阶逆矩阵。递推最小二乘和 Kalman 滤波中协方差形式与信息形式的互换都用它。
+\end{remark}
+
+\section{奇异值分解、范数与不动点}
+
+\begin{theorem}[奇异值分解；singular value decomposition, SVD]\label{thm:svd}
+设 $A\in\R^{m\times n}$，$\rank A=r$。存在正交矩阵 $U\in\R^{m\times m}$、$V\in\R^{n\times n}$ 和唯一的 $\sigma_1\ge\dots\ge\sigma_r>0$，使
+\[A=U\Sigma V\T=\sum_{i=1}^r\sigma_iu_iv_i\T,\]
+其中 $\Sigma\in\R^{m\times n}$ 的对角元为 $\sigma_1,\dots,\sigma_r,0,\dots$，其余为零。
+\end{theorem}
+\begin{proof}
+$A\T A$ 半正定，由谱定理有标准正交特征向量 $v_1,\dots,v_n$，特征值 $\sigma_1^2\ge\dots\ge\sigma_n^2\ge0$。因 $\ker A\T A=\ker A$，恰有 $r$ 个非零。对 $i\le r$ 令 $u_i=Av_i/\sigma_i$，则
+$u_i\T u_j=v_i\T A\T Av_j/(\sigma_i\sigma_j)=\sigma_j^2\delta_{ij}/(\sigma_i\sigma_j)=\delta_{ij}$。把 $u_1,\dots,u_r$ 扩充为 $\R^m$ 的标准正交基。对 $i\le r$ 有 $Av_i=\sigma_iu_i$，对 $i>r$ 有 $Av_i=0$，即 $AV=U\Sigma$。唯一性：$\sigma_i^2$ 必为 $A\T A$ 的非零特征值。
+\end{proof}
+\begin{remark}
+任意矩阵都是“旋转、沿坐标轴伸缩、再旋转”（旋转可含反射），单位球被映成以 $\sigma_iu_i$ 为半轴的椭球。SVD 同时给出四个基本子空间的标准正交基：$\ran A=\spn(u_1,\dots,u_r)$，$\ker A=\spn(v_{r+1},\dots,v_n)$，其余类推。特征分解只适用于可对角化的方阵，且特征向量未必正交；SVD 总存在。
+\end{remark}
+
+\begin{definition}[矩阵范数；matrix norms]
+算子范数 $\norm A_2=\max_{\norm x=1}\norm{Ax}=\sigma_1$，Frobenius 范数 $\norm A_F=\bigl(\sum_{ij}a_{ij}^2\bigr)^{1/2}=\sqrt{\tr A\T A}=\bigl(\sum_i\sigma_i^2\bigr)^{1/2}$。两者都在左右乘正交矩阵时不变，且 $\norm{AB}\le\norm A\norm B$。对可逆的 $A$，$\kappa(A)=\sigma_1/\sigma_n$ 称为条件数 (condition number)。
+\end{definition}
+
+条件数控制误差放大：若 $Ax=b\neq0$，$A(x+\delta x)=b+\delta b$，则由 $\norm{\delta x}\le\norm{\delta b}/\sigma_n$ 与 $\norm b\le\sigma_1\norm x$ 得 $\norm{\delta x}/\norm x\le\kappa(A)\norm{\delta b}/\norm b$。
+
+\begin{theorem}[最佳低秩逼近；Eckart--Young--Mirsky]\label{thm:ey}
+设 $A=\sum_{i=1}^r\sigma_iu_iv_i\T$，$A_k=\sum_{i=1}^k\sigma_iu_iv_i\T$，$k<r$。对任意 $\rank B\le k$ 的 $B$，
+\[\norm{A-B}_2\ge\norm{A-A_k}_2=\sigma_{k+1},\qquad \norm{A-B}_F\ge\norm{A-A_k}_F=\Bigl(\sum_{i>k}\sigma_i^2\Bigr)^{1/2}.\]
+\end{theorem}
+\begin{proof}
+算子范数：$\dim\ker B\ge n-k$，故 $\ker B$ 与 $\spn(v_1,\dots,v_{k+1})$ 有公共单位向量 $x=\sum_{i\le k+1}c_iv_i$，
+$\norm{(A-B)x}^2=\norm{Ax}^2=\sum_{i\le k+1}\sigma_i^2c_i^2\ge\sigma_{k+1}^2$。
+
+Frobenius 范数：令 $D=A-B$，$D_{i-1}$ 是 $D$ 的 $i-1$ 项 SVD 截断。$B+D_{i-1}$ 的秩不超过 $k+i-1$，由已证的算子范数结论
+$\sigma_{k+i}(A)\le\norm{A-B-D_{i-1}}_2=\norm{D-D_{i-1}}_2=\sigma_i(D)$。对 $i\ge1$ 平方求和即得。
+\end{proof}
+\begin{example}
+$A=\begin{pmatrix}3&0\\4&5\end{pmatrix}$，$A\T A=\begin{pmatrix}25&20\\20&25\end{pmatrix}$，特征值 $45,5$，故 $\sigma_1=3\sqrt5$，$\sigma_2=\sqrt5$，乘积 $15=\det A$。$v_1=\frac1{\sqrt2}(1,1)\T$，$u_1=\frac1{\sqrt{10}}(1,3)\T$，最佳秩 $1$ 逼近为 $A_1=\begin{pmatrix}1.5&1.5\\4.5&4.5\end{pmatrix}$，误差 $\norm{A-A_1}_2=\sqrt5$。
+\end{example}
+
+\begin{theorem}[伪逆与最小范数解；Moore--Penrose pseudoinverse]
+令 $A^+=\sum_{i=1}^r\sigma_i\inv v_iu_i\T$。则 $x^+=A^+b$ 是所有最小二乘解中范数最小的唯一一个。
+\end{theorem}
+\begin{proof}
+$AA^+=\sum_{i\le r}u_iu_i\T$ 是到 $\ran A$ 的投影，故 $x^+$ 是最小二乘解。其他解为 $x^++z$，$z\in\ker A$，而 $x^+\in\spn(v_1,\dots,v_r)=(\ker A)^\perp$，故 $\norm{x^++z}^2=\norm{x^+}^2+\norm z^2$。
+\end{proof}
+
+\begin{theorem}[Banach 不动点定理；contraction mapping theorem]\label{thm:banach}
+设 $(X,d)$ 是非空完备度量空间，$F:X\to X$ 满足 $d(Fx,Fy)\le q\,d(x,y)$，$0\le q<1$。则 $F$ 有唯一不动点 $x^\star$，且对任意 $x_0$，迭代 $x_{k+1}=Fx_k$ 满足
+\[d(x_k,x^\star)\le\frac{q^k}{1-q}\,d(x_1,x_0).\]
+\end{theorem}
+\begin{proof}
+$d(x_{j+1},x_j)\le q^jd(x_1,x_0)$，故对 $l>k$，$d(x_l,x_k)\le\sum_{j=k}^{l-1}q^jd(x_1,x_0)\le\frac{q^k}{1-q}d(x_1,x_0)$。序列是 Cauchy 列，由完备性收敛到某个 $x^\star$。$F$ 连续，对 $x_{k+1}=Fx_k$ 取极限得 $Fx^\star=x^\star$；令 $l\to\infty$ 得误差估计。若 $y$ 也是不动点，$d(x^\star,y)\le q\,d(x^\star,y)$，故 $y=x^\star$。
+\end{proof}
+\begin{remark}
+三个条件缺一不可。$q<1$ 不能减弱为 $d(Fx,Fy)<d(x,y)$：在 $[1,\infty)$ 上 $F(x)=x+1/x$ 满足后者但无不动点。价值迭代的收敛就是把它用于 Bellman 算子（定理 \ref{thm:bell}）。
+\end{remark}
+
+\section{矩阵微积分、矩阵指数与线性系统}
+
+\begin{theorem}[常用梯度公式；matrix calculus]
+对可微的 $f:\R^n\to\R$，梯度 $\nabla f(x)$ 由 $f(x+h)=f(x)+\nabla f(x)\T h+o(\norm h)$ 定义。对矩阵变量用内积 $\ip{G,H}=\tr(G\T H)$。则
+\begin{align*}
+&\nabla(a\T x)=a,\qquad \nabla(x\T Ax)=(A+A\T)x,\qquad \nabla\norm{Ax-b}^2=2A\T(Ax-b),\\
+&\nabla_X\tr(A\T X)=A,\qquad \nabla_X\log\abs{\det X}=X^{-\mathsf T}\quad(X\text{ 可逆}).
+\end{align*}
+若 $g:\R^m\to\R$、$\phi:\R^n\to\R^m$ 可微，$\phi$ 的 Jacobi 矩阵为 $J$，则 $\nabla(g\circ\phi)(x)=J(x)\T\nabla g(\phi(x))$。
+\end{theorem}
+\begin{proof}
+前四式把 $x+h$ 代入，取出 $h$ 的一次项。例如 $(x+h)\T A(x+h)-x\T Ax=h\T Ax+x\T Ah+O(\norm h^2)=\bigl((A+A\T)x\bigr)\T h+O(\norm h^2)$。第五式：$\det(X+H)=\det X\det(I+X\inv H)$，而由行列式定义 $\det(I+E)=1+\tr E+O(\norm E^2)$，故 $\log\abs{\det(X+H)}=\log\abs{\det X}+\tr(X\inv H)+O(\norm H^2)$。链式法则：$g(\phi(x+h))=g(\phi(x))+\nabla g(\phi(x))\T Jh+o(\norm h)$。
+\end{proof}
+\begin{remark}
+链式法则中梯度从输出端开始逐层左乘 $J\T$，这就是反向传播。
+\end{remark}
+
+\begin{theorem}[二次函数的极小点]\label{thm:quad}
+设 $H$ 实对称，$f(u)=\frac12u\T Hu+g\T u$。若 $H\succ0$，则唯一极小点为 $u^\star=-H\inv g$，$f(u^\star)=-\frac12g\T H\inv g$。一般地，$f$ 有下界当且仅当 $H\succeq0$ 且 $g\in\ran H$。
+\end{theorem}
+\begin{proof}
+$H\succ0$ 时配方得 $f(u)=\frac12(u+H\inv g)\T H(u+H\inv g)-\frac12g\T H\inv g$。一般情形：若有 $v$ 使 $v\T Hv<0$，则 $f(tv)\to-\infty$。若 $H\succeq0$ 而 $g\notin\ran H=(\ker H)^\perp$，取 $v\in\ker H$ 使 $g\T v\neq0$，则 $f(tv)=t\,g\T v$ 无下界。若 $H\succeq0$ 且 $g=-Hw$，则 $f(u)=\frac12(u-w)\T H(u-w)-\frac12w\T Hw$ 有下界。
+\end{proof}
+
+\begin{theorem}[矩阵指数与线性微分方程；matrix exponential]\label{thm:exp}
+$e^{A}=\sum_{k\ge0}A^k/k!$ 对任意方阵绝对收敛，且 $\frac{\mathrm d}{\mathrm dt}e^{At}=Ae^{At}=e^{At}A$。设 $u$ 连续，初值问题 $\dot x=Ax+Bu$，$x(0)=x_0$ 的唯一解为
+\[x(t)=e^{At}x_0+\int_0^te^{A(t-s)}Bu(s)\dd s .\]
+若 $AB=BA$，则 $e^{A+B}=e^Ae^B$；特别地 $(e^{A})\inv=e^{-A}$。
+\end{theorem}
+\begin{proof}
+$\sum\norm A^k/k!=e^{\norm A}<\infty$，故绝对收敛；幂级数可逐项求导，得导数公式。$AB=BA$ 时二项式定理成立，按绝对收敛级数的 Cauchy 乘积得 $e^{A+B}=e^Ae^B$。设 $x$ 是解，令 $y(t)=e^{-At}x(t)$，则 $\dot y=e^{-At}Bu$，积分并左乘 $e^{At}$ 得公式，这同时证明了唯一性；直接求导验证它是解。
+\end{proof}
+
+\begin{theorem}[连续系统的稳定性；Hurwitz stability]\label{thm:hur}
+$e^{At}\to0$（$t\to\infty$）当且仅当 $A$ 的所有特征值实部为负。此时存在 $M,c>0$ 使 $\norm{e^{At}}\le Me^{-ct}$。
+\end{theorem}
+\begin{proof}
+若 $Ax=\lambda x$，$\Re\lambda\ge0$，则 $\norm{e^{At}x}=e^{t\Re\lambda}\norm x\not\to0$。反之设 $\alpha=\max\Re\lambda_i<0$，取 $0<\eps<-\alpha$。按定理 \ref{thm:power}(i) 的构造，$A=S(\Lambda+N)S\inv$，$\Lambda$ 对角，$\norm N_2\le\eps$。对 $\dot y=(\Lambda+N)y$，
+\[\tfrac{\mathrm d}{\mathrm dt}\norm y^2=2\Re\,y^*(\Lambda+N)y\le2(\alpha+\eps)\norm y^2,\]
+故 $\norm{y(t)}\le e^{(\alpha+\eps)t}\norm{y(0)}$，$\norm{e^{At}}\le\norm S\norm{S\inv}e^{(\alpha+\eps)t}$。
+\end{proof}
+
+\begin{theorem}[Lyapunov 定理]\label{thm:lyap}
+对 $A\in\R^{n\times n}$ 下列条件等价：(i) $A$ 的特征值实部全为负；(ii) 对每个 $Q\succ0$，方程 $A\T P+PA=-Q$ 有唯一解 $P$，且 $P\succ0$；(iii) 对某个 $Q\succ0$，该方程有解 $P\succ0$。
+\end{theorem}
+\begin{proof}
+(i)$\Rightarrow$(ii)：由定理 \ref{thm:hur}，$P=\int_0^\infty e^{A\T t}Qe^{At}\dd t$ 收敛且正定，并且
+\[A\T P+PA=\int_0^\infty\frac{\mathrm d}{\mathrm dt}\bigl(e^{A\T t}Qe^{At}\bigr)\dd t=-Q .\]
+若 $P'$ 也是解，$D=P-P'$ 满足 $A\T D+DA=0$，故 $e^{A\T t}De^{At}$ 对 $t$ 为常数，令 $t\to\infty$ 得 $D=0$。
+
+(ii)$\Rightarrow$(iii) 显然。(iii)$\Rightarrow$(i)：沿 $\dot x=Ax$ 令 $V=x\T Px$，则 $\dot V=-x\T Qx\le-cV$，$c=\lambda_{\min}(Q)/\lambda_{\max}(P)>0$，故 $V(x(t))\le e^{-ct}V(x(0))\to0$，$x(t)\to0$，再用定理 \ref{thm:hur}。
+\end{proof}
+\begin{remark}
+$V$ 是一种广义能量：只要它沿轨线严格下降，系统就稳定，不必求解轨线。这一思想可以推广到非线性系统，那里通常无法求解。
+\end{remark}
+
+\begin{theorem}[Kalman 能控性判据；controllability]\label{thm:ctrb}
+系统 $\dot x=Ax+Bu$（$A\in\R^{n\times n}$）称为能控，若对任意 $x_0,x_1$ 和 $T>0$ 存在连续输入 $u$ 使 $x(0)=x_0$，$x(T)=x_1$。系统能控当且仅当
+\[\rank\begin{pmatrix}B&AB&\cdots&A^{n-1}B\end{pmatrix}=n .\]
+\end{theorem}
+\begin{proof}
+令 $W=\int_0^Te^{As}BB\T e^{A\T s}\dd s\succeq0$。先证 $W$ 奇异当且仅当秩小于 $n$。$W$ 奇异等价于存在 $q\ne0$ 使 $q\T Wq=\int_0^T\norm{B\T e^{A\T s}q}^2\dd s=0$，即 $q\T e^{As}B=0$ 对 $s\in[0,T]$ 成立。在 $s=0$ 处逐次求导，得 $q\T A^kB=0$ 对所有 $k\ge0$ 成立；反之由级数展开，后者推出前者。由 Cayley--Hamilton 定理，只需 $k\le n-1$，即 $q$ 与能控性矩阵的所有列正交，这样的 $q\neq0$ 存在当且仅当秩小于 $n$。
+
+若秩为 $n$，$W$ 可逆，取 $u(t)=B\T e^{A\T(T-t)}W\inv(x_1-e^{AT}x_0)$，代入定理 \ref{thm:exp} 的公式得 $x(T)=x_1$。若秩小于 $n$，取上述 $q$，则对任意 $u$ 有 $q\T x(T)=q\T e^{AT}x_0$，无法到达所有 $x_1$。
+\end{proof}
+\begin{example}[倒立摆]
+在直立点附近线性化并归一化参数，$\ddot\theta=\theta+u$，即 $A=\begin{pmatrix}0&1\\1&0\end{pmatrix}$，$B=\begin{pmatrix}0\\1\end{pmatrix}$。$A$ 的特征值为 $\pm1$，开环不稳定。能控性矩阵 $\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 满秩。取 $u=-3\theta-3\dot\theta$，闭环矩阵 $\begin{pmatrix}0&1\\-2&-3\end{pmatrix}$ 的特征值为 $-1,-2$，稳定。取 $Q=I$，Lyapunov 方程的解为 $P=\frac14\begin{pmatrix}5&1\\1&1\end{pmatrix}\succ0$。
+\end{example}
