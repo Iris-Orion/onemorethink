@@ -138,7 +138,39 @@ ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-
     return reward(s) * s[3] * me</pre></details></div>
 <div><div id="b3"></div><p class="pass" id="p3"></p><p class="now" id="n3"></p><div id="c3"></div><p class="soft">蓝色为正（黑棋赢多），橙色为负（黑棋输多），圆越大数值越大。</p><pre class="out" id="o3"></pre></div></div></div></section>
 
-
+<section class="band" id="step4"><div class="in"><h2>第 4 步：树搜索，把次数花在刀刃上</h2>
+<div class="two"><div><p>平均地试太浪费。每次模拟都选下面这个和最大的着法：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mo>arg</mo><munder><mo>max</mo><mi>a</mi></munder><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>Q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>c</mi><mspace width="0.167em"></mspace><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><msqrt><mrow><munder><mo>∑</mo><mi>b</mi></munder><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt><mrow><mn>1</mn><mo>+</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">a = \arg\max_a \left[\,Q(s,a) + c\,P(s,a)\frac{\sqrt{\sum_b N(s,b)}}{1+N(s,a)}\right]</annotation></semantics></math></div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math> 是目前的平均成绩，偏向<b>已知的好棋</b>。后一项记作 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>，试得越少越大，偏向<b>还没看清的棋</b>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math> 是先验，这一步先让它均匀。</p>
+<p>走到没见过的局面就估个价值，再沿原路传回去，<b>每上一层乘一次 −1</b>。这就是前面方程里的那个负号。好棋被访问得越来越多，对手的应手也越来越强，平均值就逐渐偏向 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>max</mo><annotation encoding="application/x-tex">\max</annotation></semantics></math>。</p>
+<p class="soft">代码里根号内多加了 1，让第一次选择也能用上先验；论文公式没有这个 1。</p>
+<details open><summary>核心代码：<code>step4_mcts.py</code></summary><pre>def simulate(root, ev):
+    &quot;&quot;&quot;一次模拟 = 选择 → 展开并评估 → 回传。返回 (路径, 叶子价值)。&quot;&quot;&quot;
+    node, path, done = root, [], False
+    while True:                                                 # 1 选择
+        Q, U = node.QU()
+        a = int(node.acts[np.argmax((Q + U)[node.acts])])
+        path.append((node, a))
+        if a not in node.kids:
+            s, done = step(node.s, a)
+            if done:
+                node.kids[a] = v = reward(s)                    # 终局：真实输赢
+            else:
+                P, v = ev(s)                                    # 2 展开并评估
+                node.kids[a] = Node(s, P)
+            break
+        if not isinstance(node.kids[a], Node):
+            v = node.kids[a]; break
+        node = node.kids[a]
+    leaf = v
+    for node, a in reversed(path):                              # 3 回传，每上一层换一次边
+        v = -v
+        node.N[a] += 1; node.W[a] += v
+    return path, leaf</pre></details></div>
+<div><div id="b4"></div><p class="now" id="n4"></p><div id="c4"></div><p class="pass" id="p4"></p>
+<table class="num"><thead><tr><th>着法</th><th>Q</th><th>U</th><th>Q+U</th><th>选后 N</th></tr></thead><tbody id="t4"></tbody></table>
+<p class="soft">Q、U 是这次选择<b>之前</b>的值，红色行就是被选中的着法。</p></div></div>
+<p style="margin-top:18px"><b>别被这一次的成功骗了。</b>换 20 个随机种子重做，最终选中天元的比例是：<span id="h4"></span>。靠随机下完来估值，噪声太大，需要一个更好的估值器。</p></div></section>
 
 
 
@@ -184,6 +216,10 @@ if(T.step2){const t=T.step2;$('nb2').textContent=t.boards;board($('b2'),{val:t.m
  $('o2').textContent=`状态数 = ${t.states}\n数子差 = ${val9(t.margin)}\n胜负 v = ${val9(t.win)}`}
 if(T.step3){const F=T.step3.frames;player($('c3'),F.length,'每个首手试了几局',i=>{const f=F[i];board($('b3'),{val:f.Q,txt:v=>sg(v),signed:1});$('p3').textContent=`停一手：${sg(f.Q[9])}`;
  $('n3').textContent=`每个首手试了 ${f.n} 局`;$('o3').textContent=`Q = ${val9(f.Q)}`},4)}
-
+if(T.step4){const F=T.step4.frames;player($('c4'),F.length,'第几次模拟',i=>{const f=F[i],s=f.N.reduce((a,b)=>a+b),L=f.path.length;
+ board($('b4'),{val:f.N.map(n=>n/s),txt:v=>Math.round(v*s)+'次'});$('n4').textContent=`第 ${f.k} 次模拟`;
+ $('p4').textContent=`路径 ${f.path.map((m,j)=>(j%2?'白':'黑')+m).join(' → ')}。叶子价值 ${sg(f.v,0)}，往回传：`+f.path.map((m,j)=>`${m} 记 ${sg(f.v*(-1)**(L-j),0)}`).reverse().join('，')+'。';
+ $('t4').innerHTML=NM.map((m,j)=>`<tr class="${m===f.path[0]?'on':''}"><td>${m}</td><td>${sg(f.Q0[j])}</td><td>${fx(f.U0[j])}</td><td>${sg(f.Q0[j]+f.U0[j])}</td><td>${f.N[j]}</td></tr>`).join('')},9);
+ $('h4').textContent=Object.entries(T.step4.hit).map(([n,h])=>`${n} 次模拟 ${Math.round(h*100)}%`).join('，')}
 
 }</script></body></html>

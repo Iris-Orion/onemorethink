@@ -9,12 +9,13 @@
 | 1 | `step1_rules.py` | 规则写成环境 |
 | 2 | `step2_solve.py` | 解方程得到标准答案 |
 | 3 | `step3_rollout.py` | 随机试并取平均 |
+| 4 | `step4_mcts.py` | 树搜索 |
 
 ## 自己跑
 
 ```bash
 pip install -r requirements.txt
-python step3_rollout.py    # 重新算，数值写进 trace/，刷新网页就能看到
+python step4_mcts.py    # 重新算，数值写进 trace/，刷新网页就能看到
 ```
 
 ## 切换步骤
