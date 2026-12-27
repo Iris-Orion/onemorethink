@@ -12,4 +12,4 @@ Setup and enjoy evolving with super Intelligence.
 
 一个 Chrome 插件，标出英文文章标题和正文里重要、罕见、你还没见过的词，生成生词表，可导出 TXT 或导入 Anki。
 
-安装和用法：[word-radar](word-radar/README.md)
+[下载插件](https://github.com/Iris-Orion/onemorethink/raw/main/word-radar/word-radar.zip) · [安装和用法](word-radar/README.md)

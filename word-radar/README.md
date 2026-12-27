@@ -4,10 +4,14 @@
 
 ## 安装
 
-1. [下载本仓库的 ZIP](https://github.com/Iris-Orion/onemorethink/archive/refs/heads/main.zip)并解压。
+**[下载词雷达 word-radar.zip](https://github.com/Iris-Orion/onemorethink/raw/main/word-radar/word-radar.zip)**（只含这个插件，约 3.4 MB）
+
+1. 解压 `word-radar.zip`，得到 `word-radar` 文件夹，放到一个不会删掉的位置。
 2. 打开 `chrome://extensions`，开启右上角的“开发者模式”。
-3. 点“加载已解压的扩展程序”，选择里面的 `word-radar/dist` 文件夹。
+3. 点“加载已解压的扩展程序”，选择 `word-radar` 文件夹，也就是直接能看到 `manifest.json` 的那一层。
 4. 建议把词雷达固定到工具栏。快捷键是 `Alt+Shift+W`。
+
+更新时重新下载，用新文件覆盖原来的文件夹，再到 `chrome://extensions` 点刷新，生词本会保留。
 
 需要 Chrome 116 或更高版本。
 
@@ -52,7 +56,7 @@
 cd word-radar
 npm install
 npm test            # 算法和导出的单元测试
-npm run build       # 生成 dist/
+npm run build       # 生成 dist/ 和 word-radar.zip
 node test/toolbar.cjs                    # 在 Chromium 里按下工具栏图标（需要 playwright）
 node test/flow.cjs                       # 走一遍完整流程
 node test/e2e.cjs <网页目录>              # 用保存下来的真实网页测试
