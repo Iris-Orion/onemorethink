@@ -51,6 +51,7 @@ figcaption{font-size:15px;line-height:1.65;color:var(--mute);margin-top:10px}
 .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:3px 7px;font:12px/1.5 system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif;white-space:nowrap;display:none;z-index:2}
 @media(max-width:620px){body{font-size:16px}main{padding-top:28px}.panels.two,.panels.wide{grid-template-columns:minmax(0,1fr)}.toc{columns:1}}
 .to-web,.param{display:none}
+.links a{margin-right:14px}
 @media print{
 body{font-size:14.5px;line-height:1.7}
 main{max-width:none;padding:0}
@@ -62,9 +63,8 @@ p{orphans:2;widows:2}
 .param{display:block;font-size:13px;margin-top:4px}
 summary{list-style:none;break-after:avoid;font-size:14px}
 a{text-decoration:none}
-figure,.box,.eq,.diagram,tr{break-inside:avoid}
+figure,.box,.eq,.diagram,.scroll,tr{break-inside:avoid}
 p:has(+details),p:has(+.eq),p:has(+.scroll){break-after:avoid}
-nav{break-after:page}
 figure{margin:20px 0;padding:12px 0}
 figcaption,table{font-size:13px}
 .eq,.scroll,.diagram,pre{overflow:visible}

@@ -22,6 +22,12 @@ Setup and enjoy evolving with super Intelligence.
 
 ## 传统控制理论讲义
 
-从传递函数、稳定性、PID 到电机级联控制、FOC 和平衡机器人，带推导、练习和交互图。
+从传递函数、稳定性、PID 到数字实现和动量轮平衡，带推导、练习和交互图。
 
 [在线阅读](https://iris-orion.github.io/onemorethink/classical-control/) · [PDF](classical-control/classical-control.pdf) · [说明](classical-control/README.md)
+
+## 电机控制讲义
+
+电流环、速度环、FOC、角度估计和上电调试，以及电机的极限怎样影响平衡机器人，带推导、练习和交互图。
+
+[在线阅读](https://iris-orion.github.io/onemorethink/motor-control/) · [PDF](motor-control/motor-control.pdf) · [说明](motor-control/README.md)

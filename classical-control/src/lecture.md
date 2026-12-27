@@ -1,14 +1,16 @@
 # 传统控制理论讲义
 
-从微分方程到电机控制，再到平衡机器人
+从微分方程到平衡机器人
 
-本讲义覆盖经典控制的核心内容：传递函数、时域与频域响应、稳定性、根轨迹、性能极限、PID、数字实现，最后落到电机的级联控制、FOC 和一个倒立摆系统。结论都给出推导，或者说明省略了哪一步。需要的基础是微积分、复数和一点线性代数，不需要先学过控制。
+本讲义覆盖经典控制的核心内容：传递函数、时域与频域响应、稳定性、根轨迹、性能极限、PID 和数字实现，最后用这些工具设计一个动量轮平衡系统。结论都给出推导，或者说明省略了哪一步。需要的基础是微积分、复数和一点线性代数，不需要先学过控制。
 
-内容的取舍和顺序参考了 Texas Instruments 的 Control Theory Seminar（Richard Poley）和 Motor Control Training Series（Dave Wilson），对应关系和原始链接见[附录 A](#附录a)。文字、推导和图都是重新写的。
+电机本身怎么控制（电流环、速度环、FOC）在另一份[《电机控制讲义》](../motor-control/index.html)里。本讲义把电机当作一个能按指令输出转矩的部件，单独阅读不受影响。
+
+内容的取舍和顺序参考了 Texas Instruments 的 Control Theory Seminar（Richard Poley），对应关系和原始链接见[附录 A](#附录a)。文字、推导和图都是重新写的。
 
 讲义有网页和 PDF 两种形式，内容相同。网页版的图可以拖动滑块，曲线由浏览器现场求解模型得到，建议先猜结果，再拖动验证。PDF 版的图固定在一组代表参数，练习答案已展开，每张图下有对应的在线链接。
 
-全文使用同一台电机作为例子，参数是为了计算方便选定的示例值：
+第 1 章用一台直流电机作建模的例子，参数是为了计算方便选定的示例值：
 
 | 量 | 符号 | 数值 |
 |---|---|---|
@@ -16,7 +18,6 @@
 | 绕组电感 | $L$ | $0.6\ \mathrm{mH}$ |
 | 转矩常数 | $K_t$ | $0.06\ \mathrm{N\,m/A}$ |
 | 转动惯量 | $J$ | $2\times10^{-4}\ \mathrm{kg\,m^2}$ |
-| 极对数、永磁磁链（第 11 章） | $p,\ \lambda$ | $4,\ 0.01\ \mathrm{Wb}$ |
 
 字母 $L$ 同时是电感和开环传递函数的惯用记号。本文把开环传递函数写成 $L(s)$，电感在上下文中单独出现。
 
@@ -112,7 +113,7 @@ $$
 s^2+\frac{1}{\tau_e}s+\frac{1}{\tau_e\tau_m}=0 .\tag{1.7}
 $$
 
-当 $\tau_m\gg\tau_e$ 时，两个根近似为 $-1/\tau_e$ 和 $-1/\tau_m$，电流的变化远快于转速。示例电机 $\tau_e=1.5\ \mathrm{ms}$，$\tau_m\approx22.2\ \mathrm{ms}$，精确极点是 $-48.5$ 和 $-618\ \mathrm{rad/s}$，近似值是 $-45$ 和 $-667$。这种时间尺度分离是第 10 章级联控制的基础。
+当 $\tau_m\gg\tau_e$ 时，两个根近似为 $-1/\tau_e$ 和 $-1/\tau_m$，电流的变化远快于转速。示例电机 $\tau_e=1.5\ \mathrm{ms}$，$\tau_m\approx22.2\ \mathrm{ms}$，精确极点是 $-48.5$ 和 $-618\ \mathrm{rad/s}$，近似值是 $-45$ 和 $-667$。这种时间尺度分离是 8.6 节级联控制的基础。
 
 :::fig motor 图 1.1　12 V 电压阶跃下的开环响应。减小转动惯量，两个时间常数靠近，极点会从实数变成共轭复数，转速出现超调。
 
@@ -184,7 +185,7 @@ $$
 **证明。** $z$ 在 $Y(s)=G(s)/s$ 的收敛域内，所以 $\int_0^\infty y(t)e^{-zt}dt=G(z)/z=0$。权重 $e^{-zt}$ 恒正，而 $y$ 最终为正，因此它必须在某处为负。把积分在 $t_s$ 分开：后一段不小于 $(1-\varepsilon)e^{-zt_s}/z$，前一段不小于 $-M_u(1-e^{-zt_s})/z$。两段之和为零，整理即得。$\square$
 :::
 
-当 $zt_s$ 很小时，右边近似为 $(1-\varepsilon)/(zt_s)$：要求越快，反向幅度越大。第 12 章的平衡机器人就有这样的零点：要向前走，轮子必须先向后转。
+当 $zt_s$ 很小时，右边近似为 $(1-\varepsilon)/(zt_s)$：要求越快，反向幅度越大。第 10 章的平衡机器人就有这样的零点：要向前走，轮子必须先向后转。
 
 :::fig zero 图 2.2　零点对二阶系统（ζ = 0.7，ωn = 1）阶跃响应的影响。把 Tz 拖到负值，观察反向响应。
 
@@ -553,7 +554,7 @@ $$
 \end{aligned}\tag{8.3}
 $$
 
-展开比较：$K_p=K_a(1+K_bT_d)$，$K_i=K_aK_b$，$K_d=K_aT_d$。PI 情形就是 $K_p=K_a$，$K_i=K_aK_b$。串联形式的参数有直接的频域含义：$K_a$ 上下平移整条幅频曲线，$K_b$ 就是零点的位置（单位 $\mathrm{rad/s}$）。所以 TI 的电机调参文章和第 10 章都用串联形式。
+展开比较：$K_p=K_a(1+K_bT_d)$，$K_i=K_aK_b$，$K_d=K_aT_d$。PI 情形就是 $K_p=K_a$，$K_i=K_aK_b$。串联形式的参数有直接的频域含义：$K_a$ 上下平移整条幅频曲线，$K_b$ 就是零点的位置（单位 $\mathrm{rad/s}$）。所以 TI 的电机调参文章用串联形式，电机控制讲义也沿用。
 
 三项各自的作用：
 
@@ -598,12 +599,40 @@ $$
 
 :::fig windup 图 8.2　积分饱和。对象 1/(s+0.2)，PI 控制，执行器限幅 ±umax。比较三种处理方式。
 
+### 8.6 级联与二自由度
+
+单个 PID 不够用时，常见的两种扩展都不增加新的理论，只改变结构。
+
+**级联。** 对象由两段串成，$G=G_2G_1$，中间量 $x$ 可以测量。先围绕 $G_1$ 闭合快速内环，再让外环输出内环的给定值 $x^*$。设内环灵敏度为 $S_1$，互补灵敏度为 $T_1$，扰动 $d$ 作用在 $G_1$ 的输入端，则外环看到的对象是
+
+$$
+y=G_2T_1\,x^*+G_2\,(G_1S_1)\,d .\tag{8.6}
+$$
+
+第一项说明外环面对的对象由 $G_2G_1$ 变成 $G_2T_1$，在内环带宽以内 $T_1\approx1$，$G_1$ 的动态和参数误差被屏蔽。第二项说明扰动先被 $S_1$ 衰减一次，剩下的再由外环处理。第三个好处是对 $x^*$ 限幅就限制了中间量本身。
+
+代价是内环滞后。若 $T_1\approx\frac{1}{s/\omega_1+1}$，外环在 $\omega_2$ 处损失相位 $\arctan(\omega_2/\omega_1)$：带宽相差 $4$ 倍时为 $14^\circ$，$10$ 倍时为 $5.7^\circ$。所以外环带宽一般取内环的 $1/4$ 到 $1/10$。
+
+**二自由度。** 只用误差反馈时，$T$ 和 $GS$ 由同一个 $C$ 决定，跟踪和抗扰不能分别调整。在参考端加前置滤波器 $F$：
+
+$$
+y=F\,T\,r+GS\,d .\tag{8.7}
+$$
+
+先用 $C$ 调好抗扰和稳定裕度，再用 $F$ 整形跟踪响应，$F$ 在回路之外，不影响稳定性。最常见的用途是抵消 $T$ 里由 PI 零点带来的超调。练习 8.2 给出一个例子：闭环极点全是实数，仍有超调。
+
 ### 练习
 
 **8.1** $L_0=\frac{1}{s^2}$，设计超前校正使 $\omega_c=10\ \mathrm{rad/s}$，$\mathrm{PM}=45^\circ$。
 
 :::ans
 $\frac1{s^2}$ 相位恒为 $-180^\circ$，需要 $\phi_m=45^\circ$，$\alpha=5.83$。$z=\omega_c/\sqrt\alpha=4.14$，极点 $\alpha z=24.1$。增益由 $K\sqrt\alpha/\omega_c^2=1$ 得 $K=41.4$。$C=41.4\,\frac{1+s/4.14}{1+s/24.1}$。
+:::
+
+**8.2** 对象 $\frac Ks$，PI 控制 $K_a(1+\frac{K_b}{s})$，选 $K_a$ 使闭环 $\zeta=1$。求参考阶跃的超调，并给出消除它的 $F$。
+
+:::ans
+闭环特征多项式 $s^2+KK_as+KK_aK_b$，$\zeta=1$ 要求 $KK_a=4K_b$，双重极点在 $-x$，$x=2K_b$。$S=\frac{s^2}{(s+x)^2}$，阶跃误差 $e(t)=\mathcal L^{-1}\big\{\frac{s}{(s+x)^2}\big\}=(1-xt)e^{-xt}$，在 $xt=2$ 处取最小值 $-e^{-2}$，超调 $13.5\%$。原因是 $T$ 的零点 $-K_b$，取 $F=\frac{K_b}{s+K_b}$ 即可抵消，此时响应单调。
 :::
 
 ## 9 数字实现
@@ -692,7 +721,7 @@ $$
 \Delta\omega=\frac{2\pi}{N\,T_v}.\tag{9.6}
 $$
 
-$N=4096$，$T_v=1\ \mathrm{ms}$ 时为 $1.53\ \mathrm{rad/s}$（约 $15$ rpm）；若以 $10\ \mathrm{kHz}$ 差分，就变成 $15.3\ \mathrm{rad/s}$。提高采样率反而使速度更粗糙。常用办法是在较低频率计算速度、滤波，或使用 11.6 节的锁相环观测器，代价都是相位滞后。
+$N=4096$，$T_v=1\ \mathrm{ms}$ 时为 $1.53\ \mathrm{rad/s}$（约 $15$ rpm）；若以 $10\ \mathrm{kHz}$ 差分，就变成 $15.3\ \mathrm{rad/s}$。提高采样率反而使速度更粗糙。常用办法是在较低频率计算速度、滤波，或使用锁相环观测器（见电机控制讲义[第 7 章](../motor-control/index.html#ch7)），代价都是相位滞后。
 
 ### 练习
 
@@ -708,289 +737,56 @@ $N=4096$，$T_v=1\ \mathrm{ms}$ 时为 $1.53\ \mathrm{rad/s}$（约 $15$ rpm）�
 $|60-50|=10\ \mathrm{Hz}$。
 :::
 
-## 10 电机的级联控制
+## 10 综合：动量轮平衡
 
-### 10.1 结构
+### 10.1 模型
 
-位置、速度、电流三个回路嵌套，内环快，外环慢：
-
-:::diagram cascade
-
-级联有三个理由。内环把下一级动态变成近似的单位增益，外环设计因此简化为低阶问题。扰动在进入点附近就被内环压掉。每个中间量都有自己的给定值，限流、限速只需对给定限幅。
-
-### 10.2 电流环
-
-对 (1.1) 的电路方程，把反电动势 $K_e\omega$ 看成缓变扰动，对象是 $\frac{I}{V}=\frac{1}{Ls+R}=\frac{1/R}{(L/R)s+1}$。直接用 (8.4)，取期望带宽 $\omega_{cc}$：
+考虑绕一条棱平衡的立方体或摆，电机带动动量轮。$\theta$ 是偏离竖直的角度，$I_b$ 是机体（含轮子质量，但不含轮子自转惯量）绕支点的转动惯量，$I_w$ 是轮子自转惯量，$\tau$ 是电机作用于轮子的转矩，这里假设电机能立即给出所要的转矩，$\Omega$ 是轮子的绝对角速度。机体受反作用转矩：
 
 $$
-K_a=L\,\omega_{cc},\qquad K_b=\frac RL,\qquad \frac{I}{I^*}=\frac{\omega_{cc}}{s+\omega_{cc}}.\tag{10.1}
-$$
-
-两个增益都由电机铭牌参数和一个带宽决定，不需要试凑。
-
-带宽的上限来自 (9.4)。计入延迟后 $L(j\omega_{cc})$ 的相位是 $-90^\circ-1.5T\omega_{cc}$。要求 $\mathrm{PM}\ge60^\circ$，得
-
-$$
-\omega_{cc}\le\frac{\pi/6}{1.5\,T}\quad\Longleftrightarrow\quad f_{cc}\le\frac{f_s}{18}.\tag{10.2}
-$$
-
-所以 $10\ \mathrm{kHz}$ 的控制频率对应约 $550\ \mathrm{Hz}$ 的电流环。TI 的 InstaSPIN 实验指南建议取控制频率的 $1/20$，与此接近。
-
-反电动势可以测得转速后用前馈 $\hat K_e\omega$ 补偿，反馈只需处理残差。
-
-### 10.3 速度环：由阻尼因子确定两个增益
-
-内环近似为 $\frac{1}{\tau s+1}$，$\tau=1/\omega_{cc}$（若有速度滤波，$\tau$ 应加上滤波时间常数）。机械部分是 $\frac{K}{s}$，$K=K_t/J$。速度 PI 用串联形式 $K_c(1+K_d/s)$，$K_d$ 在这里是零点位置（$\mathrm{rad/s}$），与微分增益无关。开环为
-
-$$
-L(s)=\frac{K\,K_c\,(s+K_d)}{s^2(\tau s+1)}.\tag{10.3}
-$$
-
-低频有双积分，相位为 $-180^\circ$；零点 $K_d$ 抬升相位；极点 $1/\tau$ 又把它拉回 $-180^\circ$。相位 $-180^\circ+\arctan\frac{\omega}{K_d}-\arctan\omega\tau$ 在两个转折频率的几何平均 $\omega=\sqrt{K_d/\tau}$ 处最大。把穿越频率放在这里，就得到给定频率间隔下最大的相位裕度。用 $\delta$ 表示间隔：令 $\omega_{cs}=\delta K_d$，$1/\tau=\delta\,\omega_{cs}$，则
-
-$$
-\boxed{\,K_d=\frac{1}{\delta^2\tau},\qquad K_c=\frac{1}{\delta K\tau},\qquad \omega_{cs}=\frac{1}{\delta\tau}\,}\tag{10.4}
-$$
-
-这是“对称最优”整定法的参数化形式。$K_c$ 由 $|L(j\omega_{cs})|=1$ 得到：$|j\omega_{cs}+K_d|=\omega_{cs}\sqrt{1+\delta^{-2}}$ 与 $|1+j\omega_{cs}\tau|=\sqrt{1+\delta^{-2}}$ 恰好约去，剩下 $KK_c/\omega_{cs}=1$。相位裕度为
-
-$$
-\mathrm{PM}=\arctan\delta-\arctan\frac1\delta .\tag{10.5}
-$$
-
-**闭环极点有闭式解。** 令 $x=\tau s$，特征方程 $\tau s^3+s^2+KK_cs+KK_cK_d=0$ 变为
-
-$$
-x^3+x^2+\frac{x}{\delta}+\frac{1}{\delta^3}=\Big(x+\frac1\delta\Big)\Big(x^2+\big(1-\tfrac1\delta\big)x+\frac{1}{\delta^2}\Big)=0.\tag{10.6}
-$$
-
-于是一个实极点在 $-\omega_{cs}$，另一对的自然频率也是 $\omega_{cs}$，阻尼比为
-
-$$
-\zeta=\frac{\delta-1}{2}.\tag{10.7}
-$$
-
-| $\delta$ | $\zeta$ | PM | $\omega_{cs}\tau$ | 说明 |
-|---|---|---|---|---|
-| $1$ | $0$ | $0^\circ$ | $1$ | 临界，等幅振荡 |
-| $2$ | $0.5$ | $36.9^\circ$ | $0.5$ | 经典“对称最优” |
-| $3$ | $1$ | $53.1^\circ$ | $0.333$ | 三重实极点 |
-| $4$ | $1.5$ | $61.9^\circ$ | $0.25$ | 更稳，更慢 |
-
-**超调从哪里来。** $\delta=3$ 时所有极点都是实数，参考阶跃仍有约 $25\%$ 的超调，原因是闭环保留了零点 $-K_d$（见 2.3 节）。在参考端加低通滤波 $\frac{K_d}{s+K_d}$ 正好抵消它，扰动响应不受影响。这种参考与反馈分开设计的结构叫**二自由度控制**。
-
-### 10.4 数值例子
-
-$f_s=10\ \mathrm{kHz}$，取 $f_{cc}=500\ \mathrm{Hz}$，$\delta=4$：
-
-$$
-\begin{aligned}
-\omega_{cc}&=3142\ \mathrm{rad/s}, & K_a&=L\,\omega_{cc}=1.885\ \mathrm{V/A}, & K_b&=667\ \mathrm{rad/s},\\
-K&=K_t/J=300, & K_c&=\tfrac{3142}{4\times300}=2.62\ \mathrm{A\,s/rad}, & K_d&=\tfrac{3142}{16}=196\ \mathrm{rad/s}.
-\end{aligned}
-$$
-
-速度环带宽 $\omega_{cs}=785\ \mathrm{rad/s}$，即 $125\ \mathrm{Hz}$。$50\ \mathrm{rad/s}$ 的阶跃要求 $131\ \mathrm{A}$，远超驱动能力，所以大信号响应由电流限幅决定，抗饱和必不可少。线性设计只描述不饱和时的行为。
-
-:::fig cascade 图 10.1　速度环加电流环的仿真，母线电压限幅 24 V。t = 0 速度阶跃 50 rad/s，t = 40 ms 加 0.3 N·m 负载。
-
-### 10.5 位置环
-
-速度环整定后，位置对象近似为 $\frac1s\cdot\frac{1}{s/\omega_{cs}+1}$，用比例控制即可：$K_{pos}\le\omega_{cs}/4$ 时闭环 $\zeta\ge1$，没有超调。跟踪轨迹时把轨迹速度作为前馈加到速度给定，否则斜坡输入会产生 $\dot\theta^*/K_{pos}$ 的跟随误差（1 型系统，见 4.3 节）。
-
-### 练习
-
-**10.1** 推导 $\delta=2$ 时的闭环极点。
-
-:::ans
-由 (10.6)，$x=-0.5$ 和 $x^2+0.5x+0.25=0$，$x=-0.25\pm j0.433$。即 $\omega_{cs}=0.5/\tau$，$\zeta=0.5$。
-:::
-
-**10.2** 速度信号加了 $1\ \mathrm{ms}$ 低通滤波，仍取 $f_{cc}=500\ \mathrm{Hz}$、$\delta=4$，速度环带宽变为多少？
-
-:::ans
-$\tau\approx0.318+1=1.318\ \mathrm{ms}$，$\omega_{cs}=1/(4\times1.318\times10^{-3})\approx190\ \mathrm{rad/s}$，约 $30\ \mathrm{Hz}$。速度测量往往才是速度环的瓶颈。
-:::
-
-## 11 磁场定向控制
-
-### 11.1 目标
-
-永磁同步电机的三相电流是交流。用 PI 直接跟踪交流给定会有稳态误差，因为 PI 的内模只含常值（定理 4.1）。FOC 换到随转子旋转的坐标系，让交流量变成常值，再套用第 10 章的全部结果。
-
-### 11.2 Clarke 变换
-
-三相绕组在空间相差 $120^\circ$，用复数表示合成矢量，
-
-$$
-\boldsymbol i_{\alpha\beta}=i_\alpha+ji_\beta=\frac23\big(i_a+e^{j2\pi/3}i_b+e^{j4\pi/3}i_c\big).\tag{11.1}
-$$
-
-代入 $i_a+i_b+i_c=0$，得到
-
-$$
-i_\alpha=i_a,\qquad i_\beta=\frac{i_b-i_c}{\sqrt3}=\frac{i_a+2i_b}{\sqrt3}.\tag{11.2}
-$$
-
-系数 $\frac23$ 使矢量长度等于相电流幅值（等幅值约定）。代价是功率要补系数：$P=v_ai_a+v_bi_b+v_ci_c=\frac32\mathrm{Re}(\boldsymbol v\,\overline{\boldsymbol i})$。三个电流之和为零，所以测两相就够了。
-
-### 11.3 Park 变换
-
-设 $\theta$ 是转子磁链的电角度，$\theta=p\,\theta_m$。转到转子坐标系就是乘以 $e^{-j\theta}$：
-
-$$
-\boldsymbol i_{dq}=\boldsymbol i_{\alpha\beta}e^{-j\theta}\iff
-\begin{bmatrix}i_d\\i_q\end{bmatrix}=\begin{bmatrix}\cos\theta&\sin\theta\\-\sin\theta&\cos\theta\end{bmatrix}\begin{bmatrix}i_\alpha\\i_\beta\end{bmatrix}.\tag{11.3}
-$$
-
-$d$ 轴沿磁链方向，$q$ 轴超前 $90^\circ$。逆变换是转置，即乘以 $e^{j\theta}$。
-
-:::fig foc 图 11.1　同一个电流矢量的三种表示。角度误差不为零时，控制器以为的 dq 轴与真实轴错开，实际转矩下降。
-
-### 11.4 dq 模型
-
-在静止坐标系，电压方程是 $\boldsymbol v=R\boldsymbol i+\frac{d\boldsymbol\psi}{dt}$。表贴式电机的磁链为 $\boldsymbol\psi=L\boldsymbol i+\lambda e^{j\theta}$。代入 $\boldsymbol\psi=\boldsymbol\psi_{dq}e^{j\theta}$ 并求导，乘积法则多出一项 $j\omega_e\boldsymbol\psi_{dq}$，这里 $\omega_e=\dot\theta$：
-
-$$
-\boldsymbol v_{dq}=R\,\boldsymbol i_{dq}+\frac{d\boldsymbol\psi_{dq}}{dt}+j\omega_e\boldsymbol\psi_{dq},\qquad \boldsymbol\psi_{dq}=L\,\boldsymbol i_{dq}+\lambda.\tag{11.4}
-$$
-
-分开实部和虚部。对凸极电机，两轴电感不同，同样的推导在 $dq$ 系中逐轴进行，得到一般形式：
-
-$$
-\begin{aligned}
-v_d&=Ri_d+L_d\frac{di_d}{dt}-\omega_eL_qi_q,\\
-v_q&=Ri_q+L_q\frac{di_q}{dt}+\omega_e(L_di_d+\lambda).
-\end{aligned}\tag{11.5}
-$$
-
-每个轴都是一个 $RL$ 电路，加上转速引起的耦合项和反电动势。
-
-**转矩。** 把 (11.5) 代入 $P=\frac32(v_di_d+v_qi_q)$。$R$ 项是铜耗，导数项是磁场储能的变化率，剩下的 $\frac32\omega_e\big[\lambda i_q+(L_d-L_q)i_di_q\big]$ 转为机械功率 $T_e\,\omega_m$，其中 $\omega_e=p\,\omega_m$，所以
-
-$$
-T_e=\frac32\,p\,\big[\lambda\,i_q+(L_d-L_q)\,i_d\,i_q\big].\tag{11.6}
-$$
-
-表贴式电机 $L_d=L_q$，$T_e=K_ti_q$，$K_t=\frac32p\lambda$。示例电机 $\frac32\times4\times0.01=0.06\ \mathrm{N\,m/A}$。此时 $i_d$ 不产生转矩，只增加铜耗，所以通常令 $i_d^*=0$。TI 的资料用总极数 $P$ 表示，写成 $\frac32\frac P2\lambda i_q$，两者相同。
-
-注意等幅值约定下 $q$ 轴反电动势是 $\omega_e\lambda=p\lambda\,\omega_m$，系数为 $0.04$，与 $K_t=0.06$ 相差 $\frac32$，这正是功率系数造成的，与 1.1 节的 $K_e=K_t$ 并不矛盾。
-
-### 11.5 控制器
-
-两个轴各用一个 (10.1) 的 PI，再用前馈抵消耦合：
-
-$$
-\begin{aligned}
-v_d&=\mathrm{PI}(i_d^*-i_d)-\omega_eL_qi_q,\\
-v_q&=\mathrm{PI}(i_q^*-i_q)+\omega_e(L_di_d+\lambda).
-\end{aligned}\tag{11.7}
-$$
-
-抵消后每轴只剩 $\frac{1}{Ls+R}$，第 10 章的电流环和速度环设计原样适用。一个控制周期按顺序是：采样两相电流，Clarke，读取角度，Park，两个 PI，逆 Park，PWM 调制。
-
-:::diagram foc
-
-**角度误差。** 控制器使用 $\hat\theta=\theta+\epsilon$ 时，实际 $i_q=i_q^*\cos\epsilon$（$i_d^*=0$），还产生 $d$ 轴电流 $-i_q^*\sin\epsilon$。误差 $10^\circ$ 只损失 $1.5\%$ 转矩；超过 $90^\circ$ 转矩反向，速度环变成正反馈而飞车。编码器零位标定和相序错误是第一次上电最常见的故障。
-
-**母线电压。** 逆变器每相输出在 $[0,V_{dc}]$ 内。相电压直接用正弦调制，幅值最大 $V_{dc}/2$。但电机只感受线电压，三相同时加上同一个偏移不影响它。取偏移
-
-$$
-v_0=-\tfrac12\big(\max(v_a,v_b,v_c)+\min(v_a,v_b,v_c)\big),\tag{11.8}
-$$
-
-使波形居中。约束变为线电压幅值 $\sqrt3V\le V_{dc}$，即 $V\le V_{dc}/\sqrt3$，比前者大 $\frac{2}{\sqrt3}-1\approx15.5\%$。这与连续七段式空间矢量调制（SVPWM）得到的占空比相同。
-
-:::fig svpwm 图 11.2　三相桥臂输出（以母线中点为零）。调制度 1 对应相电压幅值 Vdc/2，超过后正弦调制被削顶，零序注入可用到 1.155。
-
-转速升高后，反电动势 $\omega_e\lambda$ 接近电压上限，电流环失去调节余量。令 $i_d<0$ 可抵消一部分磁链，称为**弱磁**，用电流换取更高转速。
-
-### 11.6 没有编码器时的角度
-
-由 (11.4) 在静止坐标系可算出反电动势 $\boldsymbol e=\boldsymbol v-R\boldsymbol i-L\frac{d\boldsymbol i}{dt}=j\omega_e\lambda e^{j\theta}$，它的方向给出 $\theta$。直接微分噪声太大，实际做法是用观测器，再用锁相环提取角度：
-
-$$
-\varepsilon\approx\theta-\hat\theta,\qquad \dot{\hat\theta}=\hat\omega+k_1\varepsilon,\quad\dot{\hat\omega}=k_2\varepsilon .\tag{11.9}
-$$
-
-误差的特征方程是 $s^2+k_1s+k_2$，按第 2 章选 $k_1=2\zeta\omega_n$，$k_2=\omega_n^2$。它对匀速转动没有稳态误差（2 型系统）。同一个锁相环用在编码器信号上，就是 9.6 节提到的速度观测器。
-
-反电动势正比于转速，因此这类方法在零速和极低速失效，需要开环启动或高频注入。平衡机器人长期工作在零速附近，应当使用编码器。
-
-### 11.7 上电调试顺序
-
-TI 的 PMSM 应用报告把系统分成逐级验证的若干步，每一步只新增一个未验证的部分。按同样的思路：
-
-1. 不接电机，用软件生成的角度检查逆 Park 和 PWM 波形。
-2. 接电机，开环旋转，检查电流采样的符号、零偏和 Clarke 输出。
-3. 闭合 $d,q$ 电流环，用 (10.1) 的增益，小电流阶跃。
-4. 核对编码器方向和零位，确认正 $i_q$ 产生正转矩。
-5. 闭合速度环，用 (10.4) 的增益，$\delta$ 从大到小。
-
-### 练习
-
-**11.1** 设 $i_a=I\cos\phi$，$i_b=I\cos(\phi-120^\circ)$，$i_c=I\cos(\phi+120^\circ)$，求 $\boldsymbol i_{\alpha\beta}$ 和 $\boldsymbol i_{dq}$。
-
-:::ans
-由 (11.2)，$i_\alpha=I\cos\phi$，$i_\beta=\frac{I}{\sqrt3}\cdot2\sin\phi\sin120^\circ=I\sin\phi$，所以 $\boldsymbol i_{\alpha\beta}=Ie^{j\phi}$，$\boldsymbol i_{dq}=Ie^{j(\phi-\theta)}$。若 $\phi=\theta+90^\circ$，则 $i_d=0,\ i_q=I$。
-:::
-
-**11.2** 母线 $24\ \mathrm{V}$，忽略电阻和电感压降，示例电机不弱磁的最高转速是多少？
-
-:::ans
-$p\lambda\omega_m\le24/\sqrt3=13.86\ \mathrm V$，$\omega_m\le346\ \mathrm{rad/s}\approx3300\ \mathrm{rpm}$。
-:::
-
-## 12 综合：动量轮平衡
-
-### 12.1 模型
-
-考虑绕一条棱平衡的立方体或摆，电机带动动量轮。$\theta$ 是偏离竖直的角度，$I_b$ 是机体（含轮子质量，但不含轮子自转惯量）绕支点的转动惯量，$I_w$ 是轮子自转惯量，$\tau$ 是电机作用于轮子的转矩，$\Omega$ 是轮子的绝对角速度。机体受反作用转矩：
-
-$$
-I_b\ddot\theta=mgl\,\theta-\tau,\qquad I_w\dot\Omega=\tau .\tag{12.1}
+I_b\ddot\theta=mgl\,\theta-\tau,\qquad I_w\dot\Omega=\tau .\tag{10.1}
 $$
 
 令 $a=mgl/I_b$，$u=\tau/I_b$，$\rho=I_b/I_w$：
 
 $$
-\frac{\Theta(s)}{U(s)}=\frac{-1}{s^2-a},\qquad \frac{\Omega(s)}{U(s)}=\frac{\rho}{s}.\tag{12.2}
+\frac{\Theta(s)}{U(s)}=\frac{-1}{s^2-a},\qquad \frac{\Omega(s)}{U(s)}=\frac{\rho}{s}.\tag{10.2}
 $$
 
 不稳定极点 $p=\sqrt a$。质量集中在 $l=0.1\ \mathrm m$ 处时 $p=\sqrt{g/l}=9.9\ \mathrm{rad/s}$，倒下的时间常数约 $0.1\ \mathrm s$。
 
-### 12.2 先算可行性
+### 10.2 先算可行性
 
 由 7.3 节，角度环需要 $\omega_c>1.73p\approx17\ \mathrm{rad/s}$，总延迟要满足 $p\tau_d\ll1$。$1\ \mathrm{kHz}$ 控制频率、IMU 滤波带来约 $5\ \mathrm{ms}$ 延迟时，$p\tau_d\approx0.05$，有余量。若用蓝牙在电脑上闭环，延迟 $50\ \mathrm{ms}$，$p\tau_d\approx0.5$，由 (7.3) $M_t\ge1.65$，已很勉强。
 
-执行器限制同样可以先算。转矩上限 $\tau_{\max}$ 时，静止释放后能救回的最大角度满足 $mgl\,\theta<\tau_{\max}$。超过这个角度，任何算法都不行。
+执行器限制同样可以先算。转矩上限 $\tau_{\max}$ 时，静止释放后能救回的最大角度满足 $mgl\,\theta<\tau_{\max}$。超过这个角度，任何算法都不行。真实电机的转矩上限随轮速下降，电流环也有有限带宽，它们的影响在电机控制讲义[第 9 章](../motor-control/index.html#ch9)里计算。
 
-### 12.3 为什么只控制角度不够
+### 10.3 为什么只控制角度不够
 
 取 $u=k_p\theta+k_d\dot\theta$，角度特征方程为 $s^2+k_ds+(k_p-a)=0$，$k_p>a,\ k_d>0$ 即稳定。但角度传感器总有零偏 $b$，控制器看到 $\theta+b$。稳态时 $a\theta=u=k_p(\theta+b)$，$\theta=-\frac{k_pb}{k_p-a}\neq0$，需要持续的转矩，轮速不断上升直到饱和，然后倒下。
 
-由 (12.2) 消去 $u$：
+由 (10.2) 消去 $u$：
 
 $$
-\frac{\Omega(s)}{\Theta(s)}=-\rho\,\frac{s^2-a}{s}.\tag{12.3}
+\frac{\Omega(s)}{\Theta(s)}=-\rho\,\frac{s^2-a}{s}.\tag{10.3}
 $$
 
 从角度到轮速有一个**右半平面零点** $s=+\sqrt a$，与不稳定极点的位置相同。想让轮子减速，必须先让机体朝某一侧倾斜，利用重力矩卸载角动量，于是轮速先向错误方向变化（定理 2.1）。由 7.3 节，轮速外环的带宽须低于约 $0.58\sqrt a$，而角度内环须高于 $1.73\sqrt a$。内快外慢在这里由对象的零极点决定，不只是经验。
 
 两轮自平衡小车的方程多一些耦合项，但结构相同：轮子的位置和速度对倾角有右半平面零点，要向前加速，轮子先向后转。
 
-### 12.4 三个增益
+### 10.4 三个增益
 
-加入轮速反馈 $u=k_p\theta+k_d\dot\theta+k_w\Omega$，记 $w=k_w\rho$。代入 (12.2) 整理得
+加入轮速反馈 $u=k_p\theta+k_d\dot\theta+k_w\Omega$，记 $w=k_w\rho$。代入 (10.2) 整理得
 
 $$
-s^3+(k_d-w)s^2+(k_p-a)s+a\,w=0.\tag{12.4}
+s^3+(k_d-w)s^2+(k_p-a)s+a\,w=0.\tag{10.4}
 $$
 
 由命题 5.1，稳定条件是
 
 $$
-w>0,\qquad k_p>a,\qquad (k_d-w)(k_p-a)>a\,w .\tag{12.5}
+w>0,\qquad k_p>a,\qquad (k_d-w)(k_p-a)>a\,w .\tag{10.5}
 $$
 
 $w>0$ 表示轮子已经转得快时还要再推一把，直觉上是正反馈，这正是右半平面零点的结果。有零偏时，稳态变为 $\theta=0$，$u=0$，$\Omega=-k_pb/k_w$，轮速有界。
@@ -998,28 +794,28 @@ $w>0$ 表示轮子已经转得快时还要再推一把，直觉上是正反馈�
 **极点配置。** 期望特征多项式 $(s+\omega_0)(s^2+2\zeta\omega_1s+\omega_1^2)$，逐项比较：
 
 $$
-w=\frac{\omega_0\omega_1^2}{a},\qquad k_p=a+\omega_1^2+2\zeta\omega_1\omega_0,\qquad k_d=w+\omega_0+2\zeta\omega_1.\tag{12.6}
+w=\frac{\omega_0\omega_1^2}{a},\qquad k_p=a+\omega_1^2+2\zeta\omega_1\omega_0,\qquad k_d=w+\omega_0+2\zeta\omega_1.\tag{10.6}
 $$
 
 取 $a=98$，$\omega_1=15$，$\zeta=0.8$，$\omega_0=2$，得 $w=4.59$，$k_p=371$，$k_d=30.6$。
 
-:::fig pendulum 图 12.1　动量轮平衡仿真，a = 98 s⁻²，初始倾角 3°，角加速度限幅 60 rad/s²。先令 w = 0 并加入零偏，观察轮速漂移；再增大延迟，观察失稳。
+:::fig pendulum 图 10.1　动量轮平衡仿真，a = 98 s⁻²，初始倾角 3°，角加速度限幅 60 rad/s²。先令 w = 0 并加入零偏，观察轮速漂移；再增大延迟，观察失稳。
 
-### 12.5 与强化学习的关系
+### 10.5 与强化学习的关系
 
-强化学习会换掉设计控制器的方法，不会换掉本章的约束。右半平面零极点、延迟、力矩上限对学到的策略同样成立（对小信号线性行为而言，7.2 节的结论适用于任何稳定化的线性控制器）。因此经典分析在三处有直接用途：先判断硬件是否可行；用 (12.6) 这样的控制器作为基线，或在其上学习残差；在仿真中随机化延迟和参数时，知道哪个量最敏感。底层电流环通常仍保留 PI，策略输出转矩或电流给定。
+强化学习会换掉设计控制器的方法，不会换掉本章的约束。右半平面零极点、延迟、力矩上限对学到的策略同样成立（对小信号线性行为而言，7.2 节的结论适用于任何稳定化的线性控制器）。因此经典分析在三处有直接用途：先判断硬件是否可行；用 (10.6) 这样的控制器作为基线，或在其上学习残差；在仿真中随机化延迟和参数时，知道哪个量最敏感。底层电流环通常仍保留 PI，策略输出转矩或电流给定。
 
-(12.6) 的三个增益也可以由 LQR 求出，它把指标写成二次型并求最优状态反馈，是从本讲义通向最优控制和强化学习的下一步。
+(10.6) 的三个增益也可以由 LQR 求出，它把指标写成二次型并求最优状态反馈，是从本讲义通向最优控制和强化学习的下一步。
 
 ### 练习
 
-**12.1** 验证 (12.4)。
+**10.1** 验证 (10.4)。
 
 :::ans
-$u=(k_p+k_ds)\theta+k_w\rho\,u/s$，所以 $u\,(1-w/s)=(k_p+k_ds)\theta$。又 $u=-(s^2-a)\theta$。合并得 $(s^2-a)(s-w)+s(k_p+k_ds)=0$，展开即 (12.4)。
+$u=(k_p+k_ds)\theta+k_w\rho\,u/s$，所以 $u\,(1-w/s)=(k_p+k_ds)\theta$。又 $u=-(s^2-a)\theta$。合并得 $(s^2-a)(s-w)+s(k_p+k_ds)=0$，展开即 (10.4)。
 :::
 
-**12.2** $w=0$ 时 (12.4) 有一个根在原点。它的物理含义是什么？
+**10.2** $w=0$ 时 (10.4) 有一个根在原点。它的物理含义是什么？
 
 :::ans
 轮速可以停在任意常值而机体仍然平衡，轮速这一模态既不衰减也不增长。任何恒定扰动都会让它线性漂移。
@@ -1034,14 +830,9 @@ $u=(k_p+k_ds)\theta+k_w\rho\,u/s$，所以 $u\,(1-w/s)=(k_p+k_ds)\theta$。又 $
 | 讲座视频 [Part 1](https://www.ti.com/video/3881472918001)、[Part 2](https://www.ti.com/video/3881472919001)、[Part 4](https://www.ti.com/video/3881518815001) | TI | 1 至 9 |
 | [PID Controller Tuning Guide](https://dev.ti.com/tirex/content/C2000Ware_5_03_00_00/libraries/control/DCL/c28/docs/PID%20Controller%20Tuning%20Guide.pdf) | Richard Poley | 8 |
 | [C2000 Digital Controller Library User's Guide, SPRUI31](https://e2echina.ti.com/cfs-file/__key/communityserver-discussions-components-files/56/PID_5F00_C2000_5F00_-Digital-Controller-Library-Users-Guide_2800_sprui31_2900_.pdf)（2015） | TI | 8、9 |
-| [Motor Control Compendium](https://www.logosfoundation.org/instrum_gwr/shak/TI_MotorControlCompendium_2010.pdf)（第三方镜像） | Dave Wilson | 9 至 11 |
-| [Motor Control Training Series: Intro to FOC](https://e2echina.ti.com/cfs-file/__key/communityserver-discussions-components-files/56/IS_5F00_Workshop_5F00_1_5F002D005F00_Intro_5F00_to_5F00_FOC.pdf)（2013） | Dave Wilson | 11 |
-| [Teaching Your PI Controller to Behave, Part I](https://www.ti.com/lit/pdf/ssztcg3)、[Part II](https://ti.com/document-viewer/lit/html/SSZTCG4)（2015） | Dave Wilson | 8、10 |
-| [InstaSPIN Labs](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/171/8715.instaspin_5F00_labs.pdf)（Lab 5a 电流环整定，Lab 5b 速度环整定） | TI | 10 |
-| [Sensorless FOC of PMSM, SPRABQ3](https://ti.com/lit/SPRABQ3)（2013） | Bilal Akin, Manish Bhardwaj | 11 |
-| [Sensored FOC of PMSM, SPRABZ0](https://ti.com/lit/pdf/sprabz0)（2016，2021 修订） | TI | 11 |
+| [Teaching Your PI Controller to Behave, Part I](https://www.ti.com/lit/pdf/ssztcg3)、[Part II](https://ti.com/document-viewer/lit/html/SSZTCG4)（2015） | Dave Wilson | 8 |
 
-延伸教材：Åström 与 Murray 的 *Feedback Systems*，Franklin、Powell 与 Workman 的 *Digital Control of Dynamic Systems*。两本都在 Poley 讲义的推荐书目里。
+延伸教材：Åström 与 Murray 的 *Feedback Systems*，Franklin、Powell 与 Workman 的 *Digital Control of Dynamic Systems*。两本都在 Poley 讲义的推荐书目里。电机部分的 TI 资料列在电机控制讲义的附录里。
 
 ## 附录 B　常用数字 {#附录b}
 
@@ -1052,6 +843,4 @@ $u=(k_p+k_ds)\theta+k_w\rho\,u/s$，所以 $u\,(1-w/s)=(k_p+k_ds)\theta$。又 $
 | $M_s<2$ | 保证 GM $\ge2$，PM $\ge29^\circ$ | (5.2) |
 | $\omega_c<0.58z$，$\omega_c<1.05/\tau$，$\omega_c>1.73p$ | 各自单独占用 $60^\circ$ | 7.3 |
 | 数字延迟 $1.5T$ | 一拍计算加零阶保持 | (9.4) |
-| $f_{cc}\le f_s/18$ | 电流环 PM $\ge60^\circ$ | (10.2) |
-| $\zeta=(\delta-1)/2$ | 速度环，(10.4) 整定 | (10.7) |
-| 相电压上限 $V_{dc}/\sqrt3$ | 零序注入或 SVPWM | 11.5 |
+| 外环带宽取内环的 $1/4$ 到 $1/10$ | 级联 | 8.6 |

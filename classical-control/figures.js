@@ -1,5 +1,5 @@
 'use strict';
-/* 讲义交互图。所有曲线都由下面的数值模型现场计算，没有预存数据。 */
+/* 两份讲义（classical-control、motor-control）共用的交互图。所有曲线都由下面的数值模型现场计算，没有预存数据。 */
 (() => {
 const { PI, abs, exp, sqrt, sin, cos, atan2, log10, min, max, hypot, round } = Math;
 const D = 180 / PI;
@@ -160,7 +160,7 @@ function mount(root) {
 const two = (a = 230, b = a) => p => [new Plot(p, a), new Plot(p, b)];
 const yr = (pts, lo, hi) => { let a = lo, b = hi; for (const p of pts) for (const [, y] of p) if (isFinite(y)) { a = min(a, y); b = max(b, y); } const d = (b - a) * 0.06; return [a < lo ? a - d : a, b > hi ? b + d : b]; };
 
-/* ---------- 1.1 开环电机 ---------- */
+/* ---------- 1.1（两份讲义共用）开环电机 ---------- */
 make('motor', {
   layout: 'two',
   controls: [
@@ -416,7 +416,7 @@ make('discrete', {
   }
 });
 
-/* ---------- 10.1 级联 ---------- */
+/* ---------- 电机 4.1 级联 ---------- */
 make('cascade', {
   layout: 'two',
   controls: [
@@ -442,7 +442,7 @@ make('cascade', {
   }
 });
 
-/* ---------- 11.1 FOC ---------- */
+/* ---------- 电机 5.1 FOC ---------- */
 make('foc', {
   layout: 'two',
   controls: [
@@ -468,7 +468,7 @@ make('foc', {
   }
 });
 
-/* ---------- 11.2 SVPWM ---------- */
+/* ---------- 电机 6.1 SVPWM ---------- */
 make('svpwm', {
   layout: 'two',
   controls: [{ k: 'm', label: '调制度', min: 0.1, max: 1.3, step: 0.005, v: 1.1, n: 3 }],
@@ -485,7 +485,7 @@ make('svpwm', {
   }
 });
 
-/* ---------- 12.1 动量轮 ---------- */
+/* ---------- 10.1 动量轮 ---------- */
 make('pendulum', {
   layout: 'two',
   controls: [
@@ -526,6 +526,120 @@ make('pendulum', {
     o.frame(0);
     const ok = s.w > 0 && s.p > A && (s.d - s.w) * (s.p - A) > A * s.w, r = roots([1, s.d - s.w, s.p - A, A * s.w]).filter(z => z.im > -1e-6);
     ui.read(`无延迟线性模型：${ok ? '稳定' : s.w === 0 && s.p > A && s.d > 0 ? '角度稳定，轮速为零极点（会漂移）' : '不稳定'}，极点 ` + r.map(z => abs(z.im) < 1e-4 ? fmt(z.re, 1) : `${fmt(z.re, 1)} ± j${fmt(z.im, 1)}`).join('，') + `；含延迟和限幅的仿真：${fell ? '倒下' : '4 s 内未倒下'}`);
+  }
+});
+
+/* ---------- 电机 2.1 PWM 纹波 ---------- */
+make('pwm', {
+  layout: 'two',
+  controls: [
+    { k: 'D', label: '占空比 D', min: 0.05, max: 0.95, step: 0.01, v: 0.35, n: 2 },
+    { k: 'f', label: 'PWM 频率', min: 5, max: 50, step: 1, v: 20, unit: 'kHz', n: 0 },
+    { k: 'L', label: '电感 L', min: 0.1, max: 2, step: 0.05, v: 0.6, unit: 'mH', n: 2 },
+    { k: 'o', label: '采样偏离中点', min: -0.5, max: 0.5, step: 0.01, v: 0, unit: '周期', n: 2 }],
+  build: two(240),
+  draw([a, b], s, ui) {
+    const V = 24, T = 1000 / s.f, I0 = 5, pp = V * s.D * (1 - s.D) / (s.L * s.f); // T: µs；pp: A
+    const cur = t => { const x = t - Math.floor(t), y = x - 0.5, h2 = s.D / 2; return I0 + (abs(y) <= h2 ? pp * y / s.D : (y > 0 ? pp / 2 - pp * (y - h2) / (1 - s.D) : -pp / 2 - pp * (y + h2) / (1 - s.D))); };
+    const v = [], n = 4; for (let k = 0; k < n; k++) for (const [x, y] of [[0, 0], [0.5 - s.D / 2, 0], [0.5 - s.D / 2, V], [0.5 + s.D / 2, V], [0.5 + s.D / 2, 0], [1, 0]]) v.push([(k + x) * T, y]);
+    a.begin({ x: [0, n * T], y: [0, 28], xl: '时间 (µs)', yl: '桥臂电压 (V)', xn: 't' }).line(v, 'c1').seg(0, V * s.D, n * T, V * s.D, 'mute', { dash: true });
+    const R = max(1, pp * 0.65); b.begin({ x: [0, n * T], y: [I0 - R, I0 + R], xl: '时间 (µs)', yl: '电流 (A)', xn: 't' }).seg(0, I0, n * T, I0, 'mute', { dash: true }).line(lin(0, n, 800).map(t => [t * T, cur(t)]), 'c1', { name: 'i', unit: ' A' });
+    for (let k = 0; k < n; k++) { const t = k + 0.5 + s.o; if (t >= 0 && t <= n) b.dot(t * T, cur(t), 'c2', 5); }
+    ui.legend([['c1', '瞬时值'], ['c2', '采样值'], ['mute', '周期平均', 1]]);
+    ui.read(`纹波峰峰值 ${fmt(pp, 2)} A；采样误差 ${fmt(cur(0.5 + s.o) - I0, 3)} A`);
+  }
+});
+
+/* ---------- 电机 3.1 数字电流环 ---------- */
+make('curloop', {
+  controls: [
+    { k: 'f', label: '设计带宽 fcc', min: 100, max: 2000, step: 10, v: 500, unit: 'Hz', n: 0 },
+    { k: 'l', label: '电感估计值 / 真实值', min: 0.5, max: 2.5, step: 0.05, v: 1, n: 2 },
+    { k: 'r', label: '电阻估计值 / 真实值', min: 0.5, max: 2, step: 0.05, v: 1, n: 2 }],
+  build: p => new Plot(p, 260),
+  draw(p, s, ui) {
+    const R = 0.4, L = 0.6e-3, T = 1e-4, w = 2 * PI * s.f, Ka = L * s.l * w, KaKb = R * s.r * w, a = exp(-R * T / L), pts = [], ref = 5;
+    let i = 0, I = 0, u1 = 0; const sub = 8;
+    for (let k = 0; k < 60; k++) { const e = ref - i, u = Ka * e + I; I += T * KaKb * e; for (let j = 0; j < sub; j++) { const x = u1 / R; pts.push([(k + j / sub) * 0.1, x + (i - x) * exp(-R * T * j / sub / L)]); } i = a * i + (1 - a) * u1 / R; u1 = u; if (abs(i) > 1e4) break; }
+    p.begin({ x: [0, 6], y: [-1, 11], xl: '时间 (ms)', yl: '电流 (A)', xn: 't' }).line(lin(0, 6, 200).map(t => [t, ref * (1 - exp(-w * t / 1000))]), 'mute', { dash: true, name: '理想' }).line(pts, 'c1', { name: '数字' });
+    // 含延迟的开环：C(z)·z⁻¹·G(z)，在单位圆上求裕度
+    const Lz = x => { const z = C(cos(x * T), sin(x * T)), C1 = div(C(KaKb * T), C(z.re - 1, z.im)), Cz = C(Ka + C1.re, C1.im); return mul(div(Cz, z), div(C((1 - a) / R), C(z.re - a, z.im))); };
+    const q = margins(Lz, 10, PI / T * 0.999), ch = roots(padd(pmul(pmul([1, -1], [1, -a]), [1, 0]), [Ka * (1 - a) / R, (KaKb * T - Ka) * (1 - a) / R])), rho = max(...ch.map(cabs));
+    ui.legend([['c1', '数字电流环'], ['mute', '理想一阶', 1]]);
+    ui.read(rho < 1 ? `Ka = ${fmt(Ka, 2)} V/A，Kb = ${fmt(KaKb / Ka, 0)} rad/s；实际穿越 ${fmt(q.wc / 2 / PI, 0)} Hz，PM = ${fmt(q.pm * D, 1)}°，超调 ${fmt(max(0, (max(...pts.map(v => v[1])) / ref - 1) * 100), 1)}%` : '不稳定');
+  }
+});
+
+/* ---------- 电机 6.2 转矩边界 ---------- */
+const PM = { R: 0.4, L: 0.6e-3, p: 4, lam: 0.01, Kt: 0.06 };
+function iqMax(id, wm, Vm, Im) { // 给定 id 时电压圆与电流圆允许的最大 iq（电动）
+  const we = PM.p * wm, X = we * PM.L, E = X * id + we * PM.lam, A = PM.R * PM.R + X * X, B = PM.R * E - X * PM.R * id, Q = (PM.R * id) ** 2 + E * E - Vm * Vm, d = B * B - A * Q;
+  if (d < 0) return NaN; const v = (-B + sqrt(d)) / A; return v < 0 ? NaN : min(v, sqrt(max(0, Im * Im - id * id)));
+}
+make('envelope', {
+  controls: [{ k: 'V', label: '母线电压 Vdc', min: 12, max: 48, step: 1, v: 24, unit: 'V', n: 0 }, { k: 'I', label: '电流上限 Imax', min: 2, max: 40, step: 1, v: 20, unit: 'A', n: 0 }],
+  build: p => new Plot(p, 270),
+  draw(p, s, ui) {
+    const Vm = s.V / sqrt(3), W = lin(0, 1000, 500), a = [], b = []; let w1 = 0, wb = 0;
+    for (const w of W) {
+      const q = iqMax(0, w, Vm, s.I); if (isFinite(q)) { a.push([w, PM.Kt * q]); w1 = w; if (q > s.I * 0.999) wb = w; }
+      let m = -1; for (let k = 0; k <= 100; k++) { const v = iqMax(-s.I * k / 100, w, Vm, s.I); if (v > m) m = v; } if (m >= 0) b.push([w, PM.Kt * m]);
+    }
+    p.begin({ x: [0, 1000], y: [0, PM.Kt * s.I * 1.15], xl: '机械转速 (rad/s)', yl: '最大转矩 (N·m)', xn: 'ω' }).line(b, 'c2', { dash: true, name: '弱磁' }).line(a, 'c1', { name: 'id = 0' });
+    ui.legend([['c1', 'id = 0'], ['c2', '最优 id（弱磁）', 1]]);
+    ui.read(`堵转转矩 ${fmt(PM.Kt * s.I, 2)} N·m；id = 0 时转矩从约 ${fmt(wb, 0)} rad/s 开始下降，空载极限 ${fmt(Vm / (PM.p * PM.lam), 0)} rad/s`);
+  }
+});
+
+/* ---------- 电机 7.1 锁相环 ---------- */
+make('pll', {
+  controls: [
+    { k: 'n', type: 'select', label: '编码器每转计数 N', options: ['1024', '4096', '16384'], v: 1 },
+    { k: 't', label: '差分窗口 Tv', min: 0.1, max: 5, step: 0.1, v: 1, unit: 'ms', n: 1 },
+    { k: 'w', label: '锁相环 ωn（ζ = 1）', min: 50, max: 3000, log: true, v: 500, unit: 'rad/s', n: 0 }],
+  build: p => new Plot(p, 280),
+  draw(p, s, ui) {
+    const N = [1024, 4096, 16384][s.n], T = 1e-4, sub = 5, res = 2 * PI / N, win = round(s.t / 0.1), q = [], tr = [], df = [], pl = []; let th = 0.0007, eh = th, wh = 10;
+    const w = t => t < 0.05 ? 10 : t < 0.07 ? 10 + 500 * (t - 0.05) : 20;
+    for (let k = 0; k <= 1200; k++) {
+      const t = k * T, m = Math.floor(th / res) * res + res / 2; q.push(m);
+      for (let j = 0; j < sub; j++) { const e = m - eh, h1 = T / sub; eh += h1 * (wh + 2 * s.w * e); wh += h1 * s.w * s.w * e; }
+      tr.push([t * 1e3, w(t)]); pl.push([t * 1e3, wh]); if (k >= win) df.push([t * 1e3, (m - q[k - win]) / (win * T)]);
+      th += w(t + T / 2) * T;
+    }
+    p.begin({ x: [20, 120], y: [0, 32], xl: '时间 (ms)', yl: '转速 (rad/s)', xn: 't' }).line(df, 'c2', { w: 1.2, name: '差分' }).line(tr, 'mute', { dash: true, name: '真实' }).line(pl, 'c1', { name: '锁相环' });
+    ui.legend([['mute', '真实转速', 1], ['c2', '窗口差分'], ['c1', '锁相环']]);
+    ui.read(`差分分辨率 ${fmt(res / (win * T), 2)} rad/s，延迟 ${fmt(s.t / 2, 2)} ms；锁相环等效延迟 2ζ/ωn = ${fmt(2000 / s.w, 2)} ms，加速段滞后 ${fmt(1000 / s.w, 2)} rad/s`);
+  }
+});
+
+/* ---------- 电机 9.1 真实执行器下的平衡 ---------- */
+make('actuator', {
+  layout: 'two',
+  controls: [
+    { k: 'th', label: '初始倾角', min: 1, max: 30, step: 0.5, v: 10, unit: '°', n: 1 },
+    { k: 'I', label: '电流上限', min: 1, max: 20, step: 0.5, v: 5, unit: 'A', n: 1 },
+    { k: 'f', label: '电流环带宽', min: 1, max: 1000, log: true, v: 300, unit: 'Hz' },
+    { k: 'c', label: '摩擦转矩', min: 0, max: 40, step: 1, v: 0, unit: 'mN·m', n: 0 },
+    { k: 'w0', label: '初始轮速', min: -340, max: 340, step: 5, v: 0, unit: 'rad/s', n: 0 }],
+  build(p) { const r = [new Plot(p, 220), new Plot(p, 220), new Plot(p, 200)]; r[2].box.style.gridColumn = '1/-1'; return r; },
+  draw([a, b, c], s, ui) {
+    const Ib = 0.01, Iw = 5e-4, G = 0.981, rho = 20, kp = 371, kd = 30.6, kw = 4.6 / rho, hh = 1e-4, Vm = 24 / sqrt(3), wc = 2 * PI * s.f, th = [], om = [], cu = [];
+    let x = s.th / D, v = 0, O = s.w0, i = 0, fell = false, pk = 0; const den = 1 - exp(-wc * hh);
+    for (let k = 0; k <= 40000; k++) {
+      if (k % 40 === 0) { th.push([k * hh, x * D]); om.push([k * hh, O]); cu.push([k * hh, i]); }
+      if (fell) continue;
+      const rel = O - v, need = Ib * (kp * x + kd * v + kw * O) / PM.Kt, sg = need >= 0 ? 1 : -1;
+      let lim = iqMax(0, abs(rel), Vm, s.I); if (rel * sg < 0) lim = s.I; if (!isFinite(lim)) lim = 0; // 制动方向只受电流限制
+      i += den * (sg * min(abs(need), lim) - i); if (rel * i > 0) i = clamp(i, -lim, lim);
+      const tq = PM.Kt * i - s.c * 1e-3 * Math.tanh(rel / 0.5);
+      v += hh * (G * sin(x) - tq) / Ib; x += hh * v; O += hh * tq / Iw; pk = max(pk, abs(O - s.w0)); if (abs(x) > PI / 4) { fell = true; i = 0; x = Math.sign(x) * PI / 4; }
+    }
+    const R = max(...th.map(p => abs(p[1]))) * 1.1, m = max(20, ...om.map(p => abs(p[1]))) * 1.1;
+    a.begin({ x: [0, 4], y: [-R, R], xl: '时间 (s)', yl: '倾角 (°)', xn: 't' }).line(th, 'c1', { name: 'θ', unit: '°' });
+    b.begin({ x: [0, 4], y: [-m, m], xl: '时间 (s)', yl: '轮速 Ω (rad/s)', xn: 't' }).line(om, 'c1', { name: 'Ω' });
+    c.begin({ x: [0, 1], y: [-s.I * 1.1, s.I * 1.1], xl: '时间 (s)，前 1 秒', yl: '电流 iq (A)', xn: 't' }).line(cu.filter(p => p[0] <= 1), 'c1', { name: 'iq', unit: ' A' });
+    ui.read(`命题 9.1 的倾角上限 ${fmt(PM.Kt * s.I / G * D, 1)}°；命题 9.2 的轮速变化下限 ${fmt(rho * sqrt(98.1) * s.th / D, 1)} rad/s，` + (fell ? '仿真：倒下' : `仿真峰值 ${fmt(pk, 1)} rad/s，未倒下`));
   }
 });
 
