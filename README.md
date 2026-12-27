@@ -7,3 +7,9 @@ Setup and enjoy evolving with super Intelligence.
 一卷 36 格的胶卷展开成圣诞树，记录 2026 年的 AI 新闻。
 
 在线查看：https://iris-orion.github.io/onemorethink/film/
+
+## 词雷达 WordRadar
+
+一个 Chrome 插件，标出英文文章标题和正文里重要、罕见、你还没见过的词，生成生词表，可导出 TXT 或导入 Anki。
+
+安装和用法：[word-radar](word-radar/README.md)

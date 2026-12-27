@@ -1,0 +1,19 @@
+{
+  "name": "word-radar",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension that marks important, rare, not-yet-seen English words in an article",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "e2e": "node test/e2e.cjs"
+  },
+  "dependencies": {
+    "defuddle": "^0.19.13"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

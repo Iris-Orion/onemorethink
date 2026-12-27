@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>词雷达</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<nav role="tablist">
+  <button role="tab" id="tab-page" aria-controls="page">本页</button>
+  <button role="tab" id="tab-book" aria-controls="book">生词本 <span id="book-count"></span></button>
+  <button role="tab" id="tab-settings" aria-controls="settings">设置</button>
+</nav>
+
+<main>
+  <section id="page" role="tabpanel" aria-labelledby="tab-page">
+    <div id="setup" class="setup" hidden>
+      <strong>先选你的英语水平</strong>
+      <p>低于这个水平的词会当作你已经认识。以后可以在设置里改。</p>
+      <div class="chips" id="setup-levels"></div>
+    </div>
+    <div id="page-head" hidden>
+      <h1 id="page-title"></h1>
+      <p id="page-stats" class="dim"></p>
+      <div class="bar">
+        <button class="main" id="book-all">全部加入生词本</button>
+        <button id="know-rest">其余都认识</button>
+        <select id="sort" aria-label="排序">
+          <option value="score">按重要度</option>
+          <option value="order">按出现顺序</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="only-new"> 只看第一次遇到的词</label>
+    </div>
+    <div id="page-message" class="empty" hidden></div>
+    <ul id="page-words" class="words"></ul>
+    <div id="page-foot" class="bar" hidden>
+      <button id="rescan">重新分析</button>
+      <button id="unpaint">清除标注</button>
+    </div>
+  </section>
+
+  <section id="book" role="tabpanel" aria-labelledby="tab-book" hidden>
+    <div id="book-tools">
+      <div class="bar">
+        <select id="scope" aria-label="导出范围">
+          <option value="all">全部生词</option>
+          <option value="page">只要本页的</option>
+          <option value="today">今天加入的</option>
+        </select>
+        <button class="main" data-export="full">导出完整 TXT</button>
+      </div>
+      <div class="bar">
+        <button id="anki-sync">同步到 Anki</button>
+        <button data-export="anki">Anki 文件</button>
+        <button data-export="quizlet">复制到 Quizlet</button>
+        <button data-export="list">单词列表</button>
+        <button data-export="csv">CSV 表格</button>
+      </div>
+    </div>
+    <div id="book-message" class="empty" hidden></div>
+    <ul id="book-words" class="words"></ul>
+  </section>
+
+  <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <label class="field">我的英语水平<select id="level"></select></label>
+    <label class="field">每页最多标出<select id="max">
+      <option value="15">15 个词</option><option value="30">30 个词</option><option value="50">50 个词</option><option value="100">100 个词</option>
+    </select></label>
+    <label class="field">Anki 牌组名称<input id="deck" maxlength="80"></label>
+    <label class="check"><input type="checkbox" id="auto"> 打开英文文章时自动标注</label>
+    <p class="dim">开启时 Chrome 会请求读取所有网站的权限。不开启时，只有你点工具栏图标的页面会被读取。</p>
+    <hr>
+    <label class="field" for="known-text">导入已认识的词</label>
+    <textarea id="known-text" rows="5" placeholder="粘贴单词，用空格、逗号或换行分隔"></textarea>
+    <div class="bar"><button id="known-import">导入</button><span id="known-count" class="dim"></span></div>
+    <hr>
+    <p class="dim">所有数据只存在这台电脑的浏览器里。词频来自 wordfreq（Robyn Speer），释义来自 ECDICT，正文识别用 Obsidian Web Clipper 的 Defuddle。</p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="panel.js"></script>
+</body>
+</html>
