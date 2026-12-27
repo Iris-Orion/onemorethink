@@ -10,13 +10,16 @@
 | 2 | `step2_solve.py` | 解方程得到标准答案 |
 | 3 | `step3_rollout.py` | 随机试并取平均 |
 | 4 | `step4_mcts.py` | 树搜索 |
+| 5 | `step5_train.py` | PyTorch 自我对弈训练 |
 
 ## 自己跑
 
 ```bash
 pip install -r requirements.txt
-python step4_mcts.py    # 重新算，数值写进 trace/，刷新网页就能看到
+python step5_train.py    # 重新算，数值写进 trace/，刷新网页就能看到
 ```
+
+`python step5_train.py 1` 换随机种子。在 2.1 GHz 的单线程 CPU 上，一次训练实测 88 到 118 秒，另外还有考试的时间。
 
 ## 切换步骤
 

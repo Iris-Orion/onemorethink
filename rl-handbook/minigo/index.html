@@ -38,7 +38,7 @@ ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-
 <div><h1>3×3 围棋上的 AlphaZero</h1>
 <p>这是讲义的最小样例。先从第一性原理推出强化学习，再放到最小的围棋盘上，看数学哪里变了、哪里没变。然后分五步写代码，每一步都把中间数值取出来，画给你看。</p>
 <p>页面上的数字全部来自 Python 程序的真实运行。算法都在 Python 里，网页只负责显示，所以你不需要读 JavaScript。</p></div>
-
+<div><div id="hb"></div><div id="hc"></div><p>拖动滑块：没人教过它，网络自己学会了第一手该下正中间。圆越大，网络越想下那里。</p></div>
 </div></header>
 
 <section class="band"><div class="in">
@@ -172,7 +172,38 @@ ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-
 <p class="soft">Q、U 是这次选择<b>之前</b>的值，红色行就是被选中的着法。</p></div></div>
 <p style="margin-top:18px"><b>别被这一次的成功骗了。</b>换 20 个随机种子重做，最终选中天元的比例是：<span id="h4"></span>。靠随机下完来估值，噪声太大，需要一个更好的估值器。</p></div></section>
 
+<section class="band panel" id="step5"><div class="in"><h2>第 5 步：让网络记住搜索的结论</h2>
+<div class="two"><div><p>一个小网络 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>θ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_\theta(s)=(p,v)</annotation></semantics></math>，同时给出“想下哪里”和“觉得谁会赢”，替掉上一步的均匀先验和随机下完。训练它的老师，就是搜索自己：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>b</mi></munder><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\pi(a|s)=\frac{N(s,a)}{\sum_b N(s,b)}</annotation></semantics></math></div>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><munder><mo>∑</mo><mi>a</mi></munder><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>log</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">l=(z-v)^2-\sum_a \pi(a)\log p(a)</annotation></semantics></math></div>
+<p><b>第一项</b>让 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math> 接近真实输赢。平方误差最小的预测恰好是平均值，所以它和第 3 步的平均是同一件事，只是能推广到没见过的局面。</p>
+<p><b>第二项</b>让 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math> 接近搜索结果。对网络输出 softmax 之前的分数 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>a</mi></msub><annotation encoding="application/x-tex">x_a</annotation></semantics></math> 求导，结果很简洁：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><mi>l</mi></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mi>a</mi></msub></mrow></mfrac><mo>=</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\partial l}{\partial x_a} = p(a) - \pi(a)</annotation></semantics></math></div>
+<p>搜索比网络更想下的着法，分数就被推高。搜索通常比网络自己强，网络追上搜索，下一轮的搜索就站在更高的起点上。这个循环就是 AlphaZero。</p>
+</div><div><div id="b5"></div><p class="pass" id="p5"></p><p class="now" id="n5"></p><div id="c5"></div>
+<table class="num"><thead><tr><th>空盘</th><th>网络 p</th><th>搜索 π</th><th>p − π</th></tr></thead><tbody id="t5"></tbody></table><p class="soft" id="g5"></p></div></div>
+<details open><summary>核心代码：<code>step5_train.py</code></summary><pre>def selfplay(ev, rng):
+    &quot;&quot;&quot;下一局，返回 [(编码, π, z)] 和棋谱。&quot;&quot;&quot;
+    s, done, hist, moves = START, False, [], []
+    while not done:
+        root = search(s, ev, SIMS, noise=rng)
+        pi = root.N / root.N.sum()
+        a = int(rng.choice(A, p=pi)) if s[4] &lt; 6 else int(pi.argmax())   # 前 6 手按概率下，多探索
+        hist.append((encode(s), pi, s[3])); moves.append(NAMES[a])
+        s, done = step(s, a)
+    black = 1 if area(s[0]) &gt; KOMI else -1
+    return [(x, pi, black * c) for x, pi, c in hist], moves, black</pre></details>
+<h3>它真的学会了吗？用标准答案考它</h3>
+<p>从第 2 步的精确解里抽 1000 个“有的着法赢、有的着法输”的局面，看选出的着法是否真能赢（加搜索时考前 300 个）。细线是 5 个随机种子，粗线是平均。</p>
+<svg id="chart" height="300" role="img" aria-label="考题正确率随训练轮次变化"></svg>
+<div class="trio" id="k5"></div>
+<p><b>怎么读这个结果：</b>棋盘太小，没训练的网络加上搜索就已经能答对七八成，说明搜索出了大力。训练的贡献是把它再推到 95% 以上，前三轮就基本完成。网络单独下时，停在七八成就上不去了；一个可能的原因是，自我对弈后来总走同一类棋，别的局面见得少，这一点我还没有验证。</p>
+</div></section>
 
+<section class="band"><div class="in"><h2>和真正的 AlphaGo Zero 差多少</h2>
+<div class="scroll"><table><thead><tr><th></th><th>本页</th><th>AlphaGo Zero（3 天版）</th></tr></thead><tbody>
+<tr><td>棋盘</td><td>3×3</td><td>19×19</td></tr><tr><td>网络</td><td>两层全连接，21,899 个参数</td><td>20 块残差卷积网络</td></tr><tr><td>每手模拟</td><td>50 次</td><td>1,600 次</td></tr><tr><td>自我对弈</td><td>1,800 局</td><td>490 万局</td></tr><tr><td>损失</td><td colspan="2">相同：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mi>π</mi><mo>⋅</mo><mo>log</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">(z-v)^2-\pi\cdot\log p</annotation></semantics></math>，加权重衰减</td></tr></tbody></table></div>
+<p class="soft" style="margin-top:14px">算法骨架相同，规模差很多。3×3 上成立，不代表大棋盘上也这么快。</p></div></section>
 
 <section class="band hero"><div class="in"><h2>自己跑一遍</h2>
 <p>每一步是一个 git 提交，可以切到任意一步，只看那时的代码和网页，也可以比较相邻两步改了什么。</p>
@@ -221,5 +252,17 @@ if(T.step4){const F=T.step4.frames;player($('c4'),F.length,'第几次模拟',i=>
  $('p4').textContent=`路径 ${f.path.map((m,j)=>(j%2?'白':'黑')+m).join(' → ')}。叶子价值 ${sg(f.v,0)}，往回传：`+f.path.map((m,j)=>`${m} 记 ${sg(f.v*(-1)**(L-j),0)}`).reverse().join('，')+'。';
  $('t4').innerHTML=NM.map((m,j)=>`<tr class="${m===f.path[0]?'on':''}"><td>${m}</td><td>${sg(f.Q0[j])}</td><td>${fx(f.U0[j])}</td><td>${sg(f.Q0[j]+f.U0[j])}</td><td>${f.N[j]}</td></tr>`).join('')},9);
  $('h4').textContent=Object.entries(T.step4.hit).map(([n,h])=>`${n} 次模拟 ${Math.round(h*100)}%`).join('，')}
-
+if(T.step5_seed0){const S=[0,1,2,3,4].map(i=>T['step5_seed'+i]).filter(Boolean),F=S[0].frames,pc=v=>Math.round(v*100)+'%';let cur=3;
+ player($('hc'),F.length,'训练轮次',i=>board($('hb'),{val:F[i].p,txt:pc}),F.length-1);
+ const W=$('chart'),chart=()=>{const w=W.clientWidth,h=300,l=44,r=92,x=i=>l+(w-l-r)*i/(F.length-1),y=v=>12+(h-46)*(1-v),line=(g,o)=>`<path d="M${g.map((v,i)=>x(i)+' '+y(v)).join('L')}" fill="none" ${o}/>`;let s='';
+  for(const v of[0,.25,.5,.75,1])s+=`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+5}">${pc(v)}</text>`;
+  const c=S[0].chance;s+=`<line x1="${l}" x2="${w-r}" y1="${y(c)}" y2="${y(c)}" stroke="var(--soft)" stroke-dasharray="4 4"/><text x="${w-r+8}" y="${y(c)+5}">乱选 ${pc(c)}</text>`;
+  for(const[k,col,n]of[['acc_s','var(--pos)','加搜索'],['acc','var(--neg)','只用网络']]){S.forEach(q=>s+=line(q.frames.map(f=>f[k]),`stroke="${col}" opacity=".35"`));const m=F.map((_,i)=>S.reduce((a,q)=>a+q.frames[i][k],0)/S.length);s+=line(m,`stroke="${col}" stroke-width="3"`)+`<text x="${w-r+8}" y="${y(m.at(-1))+5}" font-weight="700">${n} ${pc(m.at(-1))}</text>`}
+  s+=`<line x1="${x(cur)}" x2="${x(cur)}" y1="12" y2="${h-34}" stroke="var(--red)" stroke-width="2"/>`;for(const i of[0,10,20,30])s+=`<text x="${x(i)}" y="${h-12}" text-anchor="middle">${i?'第 '+i+' 轮':'训练前'}</text>`;W.innerHTML=`<g font-size="13" fill="var(--ink)">${s}</g>`};
+ player($('c5'),F.length,'训练轮次',i=>{cur=i;const f=F[i];board($('b5'),{val:f.p,txt:pc});$('p5').textContent=`停一手：${pc(f.p[9])}`;$('n5').textContent=`${i?'第 '+i+' 轮后':'训练前'}：网络认为黑棋的价值 v = ${sg(f.v)}`;
+  $('t5').innerHTML=NM.map((m,j)=>`<tr class="${j===4?'on':''}"><td>${m}</td><td>${fx(f.p[j])}</td><td>${fx(f.pi[j])}</td><td>${sg(f.p[j]-f.pi[j])}</td></tr>`).join('');
+  $('g5').textContent=(f.game?`这一轮的第一局：${f.game.join(' ')}，${f.z>0?'黑':'白'}胜。价值损失 ${f.loss_v}，策略损失 ${f.loss_p}。`:'训练结束。')+`累计训练 ${Math.round(f.sec)} 秒。`;chart()},3);
+ const rg=(k,i)=>{const a=S.map(q=>q.frames[i][k]);return pc(Math.min(...a)).replace('%','')+'–'+pc(Math.max(...a))},sec=S.map(q=>q.frames.at(-1).sec);
+ $('k5').innerHTML=[[rg('acc_s',0),'没训练的网络，加 50 次搜索'],[rg('acc_s',30),'训练 30 轮后，加 50 次搜索'],[rg('acc',30),'训练 30 轮后，只用网络'],[Math.round(Math.min(...sec))+'–'+Math.round(Math.max(...sec))+' 秒','一次完整训练的实测耗时，单线程 CPU，不用显卡，不含考试']].map(([a,b])=>`<div><span class="big">${a}</span>${b}</div>`).join('');
+ new ResizeObserver(chart).observe(W)}
 }</script></body></html>
