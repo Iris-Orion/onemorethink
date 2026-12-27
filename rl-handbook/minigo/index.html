@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3×3 围棋上的 AlphaZero</title>
+<meta name="claude:search" content="中文强化学习讲义的最小样例：在 3×3 围棋上从第一性原理推导 AlphaZero，并逐步回放真实的 PyTorch 训练数值。读者拖动滑块看规则、精确解、随机估计、树搜索和自我对弈训练。木色棋盘、黑白棋子、朱红标记。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171412);--ink:light-dark(#1a1613,#f3ede4);--soft:light-dark(#5d544a,#b9ad9d);--line:light-dark(#dcd3c5,#3b342c);--wood:light-dark(#e3b565,#8a6428);--woodink:light-dark(#1a1613,#fff6e6);--panel:light-dark(#f6efe2,#231e19);--red:light-dark(#b92c1b,#ff7a63);--pos:light-dark(#2a78d6,#6aa9f2);--neg:light-dark(#d9480f,#ff8a57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.hero{background:var(--wood);color:var(--woodink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(24px,4vw,56px);align-items:start}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.12;margin:0 0 18px;text-wrap:balance}h2{font-size:clamp(25px,3.4vw,34px);line-height:1.25;margin:0 0 14px}h3{font-size:19px;margin:26px 0 6px}
+p{margin:0 0 14px;max-width:40em}.soft{color:var(--soft);font-size:15px}
+.panel{background:var(--panel)}
+math{font-size:1.08em}.eq{overflow-x:auto;padding:12px 0;margin:4px 0 12px}
+pre{overflow-x:auto;background:light-dark(#1a1613,#0d0b0a);color:#f3ede4;padding:16px;border-radius:6px;font:14px/1.6 ui-monospace,Consolas,Menlo,monospace;margin:14px 0}
+code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+.out{background:none;color:var(--ink);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary::before{content:"＋";margin-right:8px;color:var(--red)}details[open]>summary::before{content:"－"}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right}.num td,.num th{padding-block:4px}.on td{color:var(--red);font-weight:700}
+.scroll{overflow-x:auto}
+.ctl{display:flex;gap:8px;align-items:center;margin:12px 0}.ctl input{flex:1;height:44px;accent-color:var(--red)}
+button{font:600 16px/1 inherit;font-family:inherit;height:44px;min-width:44px;padding:0 14px;border:1px solid currentColor;border-radius:6px;background:none;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.now{font-weight:700;margin:0;min-height:1.75em}.pass{font-size:15px;margin:4px 0;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%}.bd{max-width:380px}.bd rect{fill:var(--wood)}.hero .bd rect{fill:light-dark(#efca85,#6d4d1c)}.bd line{stroke:#1a1613;stroke-width:1.5}.bd text{font-size:13px;fill:var(--woodink);text-anchor:middle;font-variant-numeric:tabular-nums}
+.bd .t{font-weight:700;font-size:14px}
+.big{font-size:clamp(34px,5vw,50px);font-weight:700;line-height:1.1;display:block}
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:24px;margin:20px 0}
+ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-underline-offset:3px}
+@media(max-width:600px){table{font-size:14px}}
+</style></head><body>
+<header class="band hero"><div class="in two">
+<div><h1>3×3 围棋上的 AlphaZero</h1>
+<p>这是讲义的最小样例。先从第一性原理推出强化学习，再放到最小的围棋盘上，看数学哪里变了、哪里没变。然后分五步写代码，每一步都把中间数值取出来，画给你看。</p>
+<p>页面上的数字全部来自 Python 程序的真实运行。算法都在 Python 里，网页只负责显示，所以你不需要读 JavaScript。</p></div>
+
+</div></header>
+
+<section class="band"><div class="in">
+<h2>为什么研究 AlphaGo</h2>
+<p>我们想知道：<b>只靠试错和输赢，机器能不能学会做一连串正确的决定？</b>要回答它，需要一个合适的考场。围棋刚好合适：</p>
+<div class="two"><div>
+<p><b>规则完全已知。</b>可以在电脑里免费重来几百万次，失败没有代价。</p>
+<p><b>对错很清楚。</b>赢就是赢，不用人来打分。</p></div><div>
+<p><b>反馈来得很晚。</b>下完整盘才知道输赢，哪一手好、哪一手坏，要自己分清。这正是强化学习的核心难题。</p>
+<p><b>算不完。</b>19 路棋盘的合法局面约有 2×10<sup>170</sup> 个，穷举行不通，必须学会估计。</p></div></div>
+<p>平衡车也有同样的结构：现在推一下轮子，几百毫秒后才知道会不会倒。区别是车的模型不准，失败也有代价。所以先在围棋上把算法弄清楚，再搬到车上。</p>
+</div></section>
+
+<section class="band panel"><div class="in">
+<h2>强化学习的基本推导</h2>
+<div class="two"><div>
+<h3>把问题写下来</h3>
+<p>每个时刻，你处在一个<b>状态</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>，选一个<b>动作</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，环境给你一个<b>奖励</b> <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>，并把你带到新状态 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>。选动作的办法叫<b>策略</b>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\pi(a|s)</annotation></semantics></math> 表示在 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> 选 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math> 的概率。</p>
+<h3>目标：以后的奖励加起来最大</h3>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>+</mo><mi>⋯</mi></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma r_{t+2} + \gamma^2 r_{t+3} + \cdots</annotation></semantics></math></div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math> 是折扣，在 0 到 1 之间，越小越不看重遥远的将来。</p>
+<h3>关键一步：把第一项拆出来</h3>
+<p>从第二项起提出一个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>，括号里剩下的正好是下一时刻的总奖励：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>+</mo><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><mspace width="0.167em"></mspace><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma\,(r_{t+2} + \gamma r_{t+3} + \cdots) = r_{t+1} + \gamma\, G_{t+1}</annotation></semantics></math></div>
+<p>整个强化学习都建立在这一行上：<b>总账 = 眼前这一笔 + 剩下的总账。</b></p>
+</div><div>
+<h3>价值：平均能拿多少</h3>
+<p>结果可能有随机性，所以取平均。平均就是“每种结果乘以它的概率，再加起来”。从 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math> 出发、一直按 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math> 行动的平均总奖励，叫价值 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V^\pi(s)</annotation></semantics></math>。对上面那行两边取平均：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mi>a</mi></munder><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>r</mi><mo>+</mo><mi>γ</mi><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">V^\pi(s) = \sum_a \pi(a|s) \sum_{s&#39;} P(s&#39;|s,a)\,\bigl[\,r + \gamma V^\pi(s&#39;)\,\bigr]</annotation></semantics></math></div>
+<p>两个求和分别是“对我会选哪个动作取平均”和“对环境会把我带到哪里取平均”。</p>
+<h3>最好的策略：把平均换成最大</h3>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mo>*</mo></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>max</mo><mi>a</mi></munder><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>r</mi><mo>+</mo><mi>γ</mi><msup><mi>V</mi><mo>*</mo></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">V^*(s) = \max_a \sum_{s&#39;} P(s&#39;|s,a)\,\bigl[\,r + \gamma V^*(s&#39;)\,\bigr]</annotation></semantics></math></div>
+<p>这就是<b>贝尔曼最优方程</b>。</p>
+<p class="soft">手算一次：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">\gamma=0.9</annotation></semantics></math>。动作甲现在得 1，之后价值 0；动作乙现在得 0，之后价值 2。甲是 1 + 0.9×0 = 1，乙是 0 + 0.9×2 = 1.8，所以选乙，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mo>*</mo></msup><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">V^*=1.8</annotation></semantics></math>。</p>
+</div></div></div></section>
+
+<section class="band"><div class="in">
+<h2>放到围棋上，数学变了四处</h2>
+<div class="scroll"><table><thead><tr><th>一般情形</th><th>围棋</th><th>原因</th></tr></thead><tbody>
+<tr><td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></msub><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sum_{s&#39;} P(s&#39;|s,a)</annotation></semantics></math></td><td>消失</td><td>落子的结果是确定的，只有一个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math></td></tr>
+<tr><td>每步都有奖励 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math></td><td>只有终局有，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mo>±</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">z=\pm1</annotation></semantics></math></td><td>中途没有得分，只看最后输赢</td></tr>
+<tr><td>折扣 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma\lt 1</annotation></semantics></math></td><td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma=1</annotation></semantics></math></td><td>棋局一定会结束，总和不会无穷大；早赢晚赢都是赢</td></tr>
+<tr><td>一个决策者</td><td>两个，利益相反</td><td>我赢就是你输，所以换边时价值变号</td></tr>
+</tbody></table></div>
+<p style="margin-top:18px">把前三条代进贝尔曼方程，非终局时只剩 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>max</mo><mi>a</mi></msub><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\max_a V(s&#39;)</annotation></semantics></math>。但 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math> 轮到对手，约定 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s)</annotation></semantics></math> 永远站在“轮到的一方”看，对手的好处就是我的坏处，于是多出一个负号：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>max</mo><mi>a</mi></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mo>−</mo><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">终局时 </mtext><mspace width="0.333em"></mspace></mrow><mi>v</mi><mo>=</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">v(s) = \max_a \bigl[-v(s&#39;)\bigr],\qquad \text{终局时 } v = z</annotation></semantics></math></div>
+<p><b>没有变的是骨架：</b>现在的价值，仍然由下一步的价值决定。下面五步其实都在回答同一个问题：<b>右边那个 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s&#39;)</annotation></semantics></math> 从哪里来？</b></p>
+<div class="scroll"><table><thead><tr><th>步骤</th><th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s&#39;)</annotation></semantics></math> 从哪里来</th><th>代价</th></tr></thead><tbody>
+<tr><td>2 精确解</td><td>从终局一路算回来</td><td>只有极小的棋盘算得完</td></tr>
+<tr><td>3 随机试</td><td>随机下完很多局，取平均</td><td>对手太弱，估计有偏差</td></tr>
+<tr><td>4 树搜索</td><td>还是试，但多试有希望的</td><td>每一步都要从头想</td></tr>
+<tr><td>5 AlphaZero</td><td>神经网络记住以前的经验</td><td>需要训练</td></tr>
+</tbody></table></div></div></section>
+
+<section class="band panel" id="step1"><div class="in"><h2>第 1 步：把规则写成环境</h2>
+<div class="two"><div><p>强化学习只需要环境回答三个问题：现在能做什么、做了会怎样、结束时谁赢。这里让两边随机乱下一局，确认规则没有写错。</p>
+<p class="soft">为了能算出精确答案，我加了两条简化：最多 24 手；贴目 3.5，也就是黑棋至少要多出 4 子才算赢。</p>
+<details open><summary>核心代码：<code>step1_rules.py</code></summary><pre>def step(s, a):
+    &quot;&quot;&quot;转移：返回 (新状态, 是否终局)。围棋里这一步是确定的，没有随机性。&quot;&quot;&quot;
+    b, ko, passed, c, t = s
+    if a == PASS:
+        return (b, -1, True, -c, t + 1), passed or t + 1 &gt;= CAP
+    n, k = place(b, a, c)
+    return (n, k, False, -c, t + 1), t + 1 &gt;= CAP</pre></details></div>
+<div><div id="b1"></div><p class="now" id="n1"></p><div id="c1"></div><pre class="out" id="o1"></pre></div></div></div></section>
+
+
+
+
+
+
+
+
+
+<section class="band hero"><div class="in"><h2>自己跑一遍</h2>
+<p>每一步是一个 git 提交，可以切到任意一步，只看那时的代码和网页，也可以比较相邻两步改了什么。</p>
+<pre>git checkout ":/minigo step3"          # 切到第 3 步
+git diff ":/minigo step3" ":/minigo step4"  # 看第 4 步加了什么
+pip install -r requirements.txt
+python step3_rollout.py                # 重新跑，数值写进 trace/
+# 然后双击 index.html 看结果</pre>
+</div></section>
+
+<footer class="band"><div class="in"><h2>参考</h2><ul style="padding-left:1.2em">
+<li>基本推导与贝尔曼方程：伯克利 CS188 <a href="https://inst.eecs.berkeley.edu/~cs188/sp24/assets/notes/cs188-sp24-note17.pdf">Note 17</a>，Lilian Weng <a href="https://lilianweng.github.io/posts/2018-02-19-rl-overview/">A (Long) Peek into Reinforcement Learning</a></li>
+<li>树搜索：CS188 <a href="https://inst.eecs.berkeley.edu/~cs188/sp24/assets/notes/cs188-sp24-note06.pdf">Note 6</a>（那里用 UCB1，本页用 AlphaGo Zero 的公式）</li>
+<li>选择公式、损失函数和规模数字：Silver 等，<a href="https://eclass.uoa.gr/modules/document/file.php/DI437/agz_unformatted_nature.pdf">Mastering the game of Go without human knowledge</a>，2017</li>
+<li>合法局面数：John Tromp，<a href="https://tromp.github.io/go/legal.html">Number of legal Go positions</a></li></ul></div></footer>
+
+<script src="trace/data.js"></script>
+<script>{
+// 这里只有显示代码。所有数字都来自 trace/data.js，由 Python 写出。
+const T=window.TRACE||{},$=i=>document.getElementById(i),NM=['A3','B3','C3','A2','B2','C2','A1','B1','C1','停'];
+const fx=(v,d=2)=>(v<0?'−':'')+Math.abs(v).toFixed(d),sg=(v,d=2)=>(v>0?'+':'')+fx(v,d);
+// 画棋盘：stones 是棋子，val 是每点数值，txt 决定怎么写
+function board(el,{stones,val,txt,max=1,signed,last}){let s='<svg class="bd" viewBox="0 0 320 320" role="img" aria-label="3×3 棋盘"><rect width="320" height="320" rx="4"/>';
+ for(const k of[70,160,250])s+=`<line x1="70" x2="250" y1="${k}" y2="${k}"/><line y1="70" y2="250" x1="${k}" x2="${k}"/>`;
+ [0,1,2].forEach(i=>s+=`<text x="${70+90*i}" y="312">${'ABC'[i]}</text><text x="14" y="${75+90*i}">${3-i}</text>`);
+ for(let i=0;i<9;i++){const x=70+90*(i%3),y=70+90*(i/3|0);
+  if(stones&&stones[i])s+=`<circle cx="${x}" cy="${y}" r="36" fill="${stones[i]>0?'#1a1613':'#fff'}" stroke="#1a1613"/>`+(NM[i]===last?`<circle cx="${x}" cy="${y}" r="9" fill="#d8402c"/>`:'');
+  if(val){const v=val[i],r=4+27*Math.sqrt(Math.min(1,Math.abs(v)/max)),f=signed?(v>=0?'#2a78d6':'#d9480f'):'#1a1613';
+   s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/><rect x="${x-24}" y="${y+33}" width="48" height="18" rx="3"/><text class="t" x="${x}" y="${y+47}">${txt(v)}</text>`}}
+ el.innerHTML=s+'</svg>'}
+// 滑块：上一步 / 下一步 / 播放
+function player(el,n,name,draw,start=0){el.className='ctl';el.innerHTML=`<button aria-label="上一步">‹</button><input type="range" id="${el.id}r" min="0" max="${n-1}" value="${start}" aria-label="${name}"><button aria-label="下一步">›</button><button>播放</button>`;
+ const [a,b,p]=el.querySelectorAll('button'),r=el.querySelector('input');let t=0;const go=i=>{r.value=i;draw(+r.value)},stop=()=>{clearInterval(t);t=0;p.textContent='播放'};
+ a.onclick=()=>{stop();go(+r.value-1)};b.onclick=()=>{stop();go(+r.value+1)};r.oninput=()=>{stop();draw(+r.value)};
+ p.onclick=()=>{if(t)return stop();if(+r.value>=n-1)go(0);p.textContent='暂停';t=setInterval(()=>{go(+r.value+1);if(+r.value>=n-1)stop()},600)};draw(start)}
+const val9=a=>a.map((v,i)=>`${NM[i]} ${v}`).join('  ');
+if(T.step1){const F=T.step1.frames;player($('c1'),F.length,'第几手',i=>{const f=F[i];board($('b1'),{stones:f.b,last:f.a});
+ $('n1').textContent=i?`第 ${i} 手：${f.who>0?'黑':'白'}${f.a==='停'?'停一手':' '+f.a}`:'空盘，轮到黑棋';
+ $('o1').textContent=`棋盘 = [${f.b}]\n合法动作数 = ${f.n}`+(i?`\n数子差（黑−白） = ${f.area}`:'')+(i===F.length-1?`\n终局，黑方奖励 z = ${sg(T.step1.z,0)}`:'')},4)}
+
+
+
+
+}</script></body></html>

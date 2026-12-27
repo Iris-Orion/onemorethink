@@ -1,0 +1,25 @@
+# 3×3 围棋上的 AlphaZero
+
+强化学习讲义的最小样例。每一步是一个 git 提交，先看推导，再看真实运行的中间数值。
+
+双击 `index.html` 就能看，不用安装任何东西。算法全在 Python 里，网页只负责显示。
+
+| 步骤 | 文件 | 内容 |
+|---|---|---|
+| 1 | `step1_rules.py` | 规则写成环境 |
+
+## 自己跑
+
+```bash
+pip install -r requirements.txt
+python step1_rules.py    # 重新算，数值写进 trace/，刷新网页就能看到
+```
+
+## 切换步骤
+
+```bash
+git checkout ":/minigo step1"
+git diff ":/minigo step1" ":/minigo step2"
+```
+
+规则做了简化：最多 24 手、简单劫、贴目 3.5。标准答案只对这套规则成立。
