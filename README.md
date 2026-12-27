@@ -19,3 +19,9 @@ Setup and enjoy evolving with super Intelligence.
 学强化学习与控制之前的数学讲义，24 页，定义、定理和证明，术语附英文。
 
 [阅读 PDF](math/math.pdf)
+
+## 传统控制理论讲义
+
+从传递函数、稳定性、PID 到电机级联控制、FOC 和平衡机器人，带推导、练习和交互图。
+
+在线查看：https://iris-orion.github.io/onemorethink/classical-control/ · [说明](classical-control/README.md)
