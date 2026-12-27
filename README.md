@@ -24,4 +24,4 @@ Setup and enjoy evolving with super Intelligence.
 
 从传递函数、稳定性、PID 到电机级联控制、FOC 和平衡机器人，带推导、练习和交互图。
 
-在线查看：https://iris-orion.github.io/onemorethink/classical-control/ · [说明](classical-control/README.md)
+[在线阅读](https://iris-orion.github.io/onemorethink/classical-control/) · [PDF](classical-control/classical-control.pdf) · [说明](classical-control/README.md)

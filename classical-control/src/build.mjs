@@ -50,6 +50,7 @@ const put = s => s.replace(/(?:<p>)?HOLD(\d+)X(?:<\/p>)?/g, (m, i) => {
   return block ? (m.startsWith('<p>') && !m.endsWith('</p>') ? '<p>' + h : h)
     : (m.startsWith('<p>') ? '<p>' : '') + h + (m.endsWith('</p>') ? '</p>' : '');
 });
+html = html.replace(/(<\/h1>\s*<p>[^<]*<\/p>)/, `$1<p class="links"><a class="to-pdf" href="classical-control.pdf">PDF 版</a><a class="to-web" href="https://iris-orion.github.io/onemorethink/classical-control/">在线版（图可拖动参数）</a></p>`);
 while (/HOLD\d+X/.test(html)) html = put(html);
 html = html.replace(/(<h2 id="ch1">)/, `<nav aria-label="目录"><ol class="toc">${toc.join('')}</ol></nav>$1`);
 
