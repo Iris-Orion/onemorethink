@@ -124,7 +124,19 @@ ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-
     return V, Q</pre></details></div>
 <div><div id="b2"></div><p class="now">双方都下最好时，黑棋最后多几子</p><p class="pass" id="p2"></p><pre class="out" id="o2"></pre></div></div></div></section>
 
-
+<section class="band panel" id="step3"><div class="in"><h2>第 3 步：不会解，就靠试</h2>
+<div class="two"><div><p>棋盘一大，第 2 步就算不动了。退一步：每个首手都随机下完很多局，用平均输赢当作价值。不用存下所有结果，每来一个新结果 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math> 就修正一点：</p>
+<div class="eq"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>←</mo><mi>Q</mi><mo>+</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>Q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Q \leftarrow Q + \frac{1}{N}\,(z - Q)</annotation></semantics></math></div>
+<p class="soft">手算：前两局平均 0，第三局输了，Q = 0 + (−1 − 0)/3 = −0.33。</p>
+<p><b>拖到最后看问题在哪：</b>次数再多，天元也停在 −0.28，而标准答案是 +1。因为它算的是“双方都乱下”的价值 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mi>π</mi></msup><annotation encoding="application/x-tex">V^\pi</annotation></semantics></math>，不是“双方都下最好”的 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mo>*</mo></msup><annotation encoding="application/x-tex">V^*</annotation></semantics></math>。试得再多也补不上这个差距，要换的是下棋的方式。</p>
+<details open><summary>核心代码：<code>step3_rollout.py</code></summary><pre>def rollout(s, rng):
+    &quot;&quot;&quot;从 s 起随机下到终局，返回站在 s 轮到方看的输赢。&quot;&quot;&quot;
+    me, done = s[3], False
+    while not done:
+        a = legal(s)
+        s, done = step(s, a[rng.integers(len(a))])
+    return reward(s) * s[3] * me</pre></details></div>
+<div><div id="b3"></div><p class="pass" id="p3"></p><p class="now" id="n3"></p><div id="c3"></div><p class="soft">蓝色为正（黑棋赢多），橙色为负（黑棋输多），圆越大数值越大。</p><pre class="out" id="o3"></pre></div></div></div></section>
 
 
 
@@ -170,7 +182,8 @@ if(T.step1){const F=T.step1.frames;player($('c1'),F.length,'第几手',i=>{const
  $('o1').textContent=`棋盘 = [${f.b}]\n合法动作数 = ${f.n}`+(i?`\n数子差（黑−白） = ${f.area}`:'')+(i===F.length-1?`\n终局，黑方奖励 z = ${sg(T.step1.z,0)}`:'')},4)}
 if(T.step2){const t=T.step2;$('nb2').textContent=t.boards;board($('b2'),{val:t.margin,txt:v=>sg(v,0),max:9,signed:1});$('p2').textContent=`停一手：${sg(t.margin[9],0)}`;
  $('o2').textContent=`状态数 = ${t.states}\n数子差 = ${val9(t.margin)}\n胜负 v = ${val9(t.win)}`}
-
+if(T.step3){const F=T.step3.frames;player($('c3'),F.length,'每个首手试了几局',i=>{const f=F[i];board($('b3'),{val:f.Q,txt:v=>sg(v),signed:1});$('p3').textContent=`停一手：${sg(f.Q[9])}`;
+ $('n3').textContent=`每个首手试了 ${f.n} 局`;$('o3').textContent=`Q = ${val9(f.Q)}`},4)}
 
 
 }</script></body></html>
