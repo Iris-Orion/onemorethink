@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用
+9×9 围棋学强化学习</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171412);--ink:light-dark(#1a1613,#f3ede4);--soft:light-dark(#5d544a,#b9ad9d);--line:light-dark(#dcd3c5,#3b342c);--wood:light-dark(#e3b565,#8a6428);--red:light-dark(#b92c1b,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;overflow-x:clip}
+header{background:var(--wood);padding:clamp(28px,5vw,56px) max(5vw,16px)}header>*,main{max-width:760px;margin-inline:auto}main{padding:24px 16px 64px}
+h1{font-size:clamp(23px,3.4vw,30px);line-height:1.3;margin:52px 0 12px}header h1{font-size:clamp(32px,5vw,46px);margin-block:0 16px}h2{font-size:20px;margin:32px 0 8px}
+.header-section-number{color:var(--red);margin-right:.5em}a{color:inherit;text-underline-offset:3px}header a{margin-right:20px;display:inline-block;padding:8px 0}
+nav ul{list-style:none;padding:0;columns:2 240px}nav li{padding:4px 0}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}.t{overflow-x:auto}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+math[display=block]{overflow-x:auto;overflow-y:hidden;padding:10px 0}blockquote{margin:16px 0;padding:12px 16px;background:light-dark(#f6efe2,#231e19)}li{margin-bottom:6px}img{max-width:100%;background:#fff}
+code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.9em}
+</style></head><body><header><h1>用 9×9
+围棋学强化学习</h1><p>从第一性原理推到 AlphaZero，每个公式都配一次手算。</p><a href="handout.pdf">PDF 版</a><a href="index.html">和它下棋，看它训练</a></header>
+<main><nav><ul>
+<li><a href="#为什么用围棋研究强化学习"
+id="toc-为什么用围棋研究强化学习"><span
+class="toc-section-number">1</span> 为什么用围棋研究强化学习</a></li>
+<li><a href="#把问题写下来" id="toc-把问题写下来"><span
+class="toc-section-number">2</span> 把问题写下来</a></li>
+<li><a href="#贝尔曼方程" id="toc-贝尔曼方程"><span
+class="toc-section-number">3</span> 贝尔曼方程</a></li>
+<li><a href="#放到围棋上数学变了四处"
+id="toc-放到围棋上数学变了四处"><span
+class="toc-section-number">4</span> 放到围棋上，数学变了四处</a></li>
+<li><a href="#算不完就估计" id="toc-算不完就估计"><span
+class="toc-section-number">5</span> 算不完，就估计</a></li>
+<li><a href="#树搜索把次数花在刀刃上"
+id="toc-树搜索把次数花在刀刃上"><span
+class="toc-section-number">6</span> 树搜索：把次数花在刀刃上</a></li>
+<li><a href="#神经网络把经验记下来" id="toc-神经网络把经验记下来"><span
+class="toc-section-number">7</span> 神经网络：把经验记下来</a></li>
+<li><a href="#反向传播导数怎么传回去"
+id="toc-反向传播导数怎么传回去"><span
+class="toc-section-number">8</span> 反向传播：导数怎么传回去</a></li>
+<li><a href="#实测一小时能学到什么程度"
+id="toc-实测一小时能学到什么程度"><span
+class="toc-section-number">9</span> 实测：一小时能学到什么程度</a></li>
+<li><a href="#alphagoalphago-zero-和-alphazero"
+id="toc-alphagoalphago-zero-和-alphazero"><span
+class="toc-section-number">10</span> AlphaGo、AlphaGo Zero 和
+AlphaZero</a></li>
+<li><a href="#练习" id="toc-练习"><span
+class="toc-section-number">11</span> 练习</a></li>
+<li><a href="#参考" id="toc-参考"><span
+class="toc-section-number">12</span> 参考</a></li>
+</ul></nav>
+<h1 data-number="1" id="为什么用围棋研究强化学习"><span
+class="header-section-number">1</span> 为什么用围棋研究强化学习</h1>
+<p>我们想知道一件事：<strong>只靠试错和输赢，机器能不能学会做一连串正确的决定？</strong>
+要回答它，需要一个合适的考场。围棋刚好合适：</p>
+<ul>
+<li><strong>规则完全已知。</strong>
+可以在电脑里免费重来几百万次，失败没有代价。</li>
+<li><strong>对错很清楚。</strong> 赢就是赢，不用人来打分。</li>
+<li><strong>反馈来得很晚。</strong>
+下完整盘才知道输赢，哪一手好、哪一手坏，要自己分清。</li>
+<li><strong>算不完。</strong> 9×9 的合法局面约有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mn>38</mn></msup><annotation encoding="application/x-tex">10^{38}</annotation></semantics></math>
+个，穷举行不通，必须学会估计。</li>
+</ul>
+<p>最后两条是关键。平衡机器人也是这样：现在推一下轮子，过一会儿才知道会不会倒。区别是真实机器人的模型不准，失败也有代价。所以先在围棋上把算法弄清楚。</p>
+<p>本讲义只用到四样数学：加权平均、求导、链式法则、矩阵乘法。用到时会现场解释。更严格的版本见同一仓库的《线性代数与概率论基础》，下面简称《数学讲义》。</p>
+<h1 data-number="2" id="把问题写下来"><span
+class="header-section-number">2</span> 把问题写下来</h1>
+<p>每个时刻，你处在一个<strong>状态</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>，选一个<strong>动作</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，环境给你一个<strong>奖励</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>，并把你带到新状态
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>。</p>
+<ul>
+<li>环境的反应写成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s&#39;|s,a)</annotation></semantics></math>：在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+做
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>，到达
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+的概率。</li>
+<li>你选动作的办法叫<strong>策略</strong>，写成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\pi(a|s)</annotation></semantics></math>：在
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+选
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+的概率。</li>
+</ul>
+<p>目标是让以后的奖励加起来最大。这个总和叫<strong>回报</strong>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><msup><mi>γ</mi><mn>2</mn></msup><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>+</mo><mi>⋯</mi></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma r_{t+2} + \gamma^2 r_{t+3} + \cdots</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+是<strong>折扣</strong>，在 0 到 1
+之间。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+越小，越不看重遥远的将来。</p>
+<p><strong>手算。</strong> 奖励依次是
+1、2、3，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\gamma=0.5</annotation></semantics></math>，那么
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>0.25</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>2.75</mn></mrow><annotation encoding="application/x-tex">G = 1 + 0.5\times 2 + 0.25\times 3 = 2.75</annotation></semantics></math>。</p>
+<h1 data-number="3" id="贝尔曼方程"><span
+class="header-section-number">3</span> 贝尔曼方程</h1>
+<h2 data-number="3.1" id="关键一步把第一项拆出来"><span
+class="header-section-number">3.1</span> 关键一步：把第一项拆出来</h2>
+<p>从第二项起提出一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>，括号里剩下的，正好是下一时刻的回报：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>2</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>3</mn></mrow></msub><mo>+</mo><mi>⋯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><mspace width="0.167em"></mspace><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma\,(r_{t+2} + \gamma r_{t+3} + \cdots) = r_{t+1} + \gamma\, G_{t+1}</annotation></semantics></math></p>
+<p>整个强化学习都建立在这一行上：<strong>总账 = 眼前这一笔 +
+剩下的总账。</strong></p>
+<p>用刚才的数字检查：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>2</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>3.5</mn></mrow><annotation encoding="application/x-tex">G_{t+1} = 2 + 0.5\times 3 = 3.5</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>3.5</mn><mo>=</mo><mn>2.75</mn></mrow><annotation encoding="application/x-tex">1 + 0.5\times 3.5 = 2.75</annotation></semantics></math>，对上了。</p>
+<h2 data-number="3.2" id="取平均得到价值"><span
+class="header-section-number">3.2</span> 取平均，得到价值</h2>
+<p>结果可能有随机性，所以看平均。平均就是“每种结果乘以它的概率，再加起来”，数学上叫<strong>期望</strong>，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝔼</mi><annotation encoding="application/x-tex">\mathbb{E}</annotation></semantics></math>。从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+出发、一直按
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+行动的平均回报，叫<strong>价值</strong>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>𝔼</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><msub><mi>G</mi><mi>t</mi></msub><mo>∣</mo><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>s</mi><mspace width="0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">V^\pi(s) = \mathbb{E}\,[\,G_t \mid s_t = s\,]</annotation></semantics></math></p>
+<p>把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma G_{t+1}</annotation></semantics></math>
+代进去。随机性有两个来源，分两层取平均：先对“我选哪个动作”，再对“环境把我带到哪里”。到了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+以后，剩下的平均回报按定义就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V^\pi(s&#39;)</annotation></semantics></math>。于是：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mi>a</mi></munder><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>r</mi><mo>+</mo><mi>γ</mi><msup><mi>V</mi><mi>π</mi></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">V^\pi(s) = \sum_a \pi(a|s) \sum_{s&#39;} P(s&#39;|s,a)\,\bigl[\,r + \gamma V^\pi(s&#39;)\,\bigr]</annotation></semantics></math></p>
+<p>这叫<strong>贝尔曼期望方程</strong>。“先固定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+取平均，再对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+取平均，结果不变”这一步是条件期望的性质，见《数学讲义》定理 10.3。</p>
+<h2 data-number="3.3" id="把平均换成最大"><span
+class="header-section-number">3.3</span> 把平均换成最大</h2>
+<p>如果每一步都选最好的动作，“对动作取平均”就变成“对动作取最大”：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mo>*</mo></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>max</mo><mi>a</mi></munder><munder><mo>∑</mo><mrow><mi>s</mi><mi>′</mi></mrow></munder><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>r</mi><mo>+</mo><mi>γ</mi><msup><mi>V</mi><mo>*</mo></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">V^*(s) = \max_a \sum_{s&#39;} P(s&#39;|s,a)\,\bigl[\,r + \gamma V^*(s&#39;)\,\bigr]</annotation></semantics></math></p>
+<p>这就是<strong>贝尔曼最优方程</strong>。它为什么有唯一解、反复代入为什么会收敛，见《数学讲义》定理
+15.3。</p>
+<p><strong>手算。</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">\gamma = 0.9</annotation></semantics></math>。动作甲现在得
+1，之后价值 0；动作乙现在得 0，之后价值 2。甲是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>0.9</mn><mo>×</mo><mn>0</mn><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">1 + 0.9\times 0 = 1</annotation></semantics></math>，乙是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>+</mo><mn>0.9</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">0 + 0.9\times 2 = 1.8</annotation></semantics></math>。所以选乙，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mo>*</mo></msup><mo>=</mo><mn>1.8</mn></mrow><annotation encoding="application/x-tex">V^* = 1.8</annotation></semantics></math>。眼前少拿，长远更多。</p>
+<h2 data-number="3.4" id="你可能已经见过它"><span
+class="header-section-number">3.4</span> 你可能已经见过它</h2>
+<p>控制里的 LQR
+解的是同一个方程，只是把奖励换成代价、最大换成最小。取最简单的一维系统
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>′</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">x&#39; = x + u</annotation></semantics></math>，每步代价
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>u</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2 + u^2</annotation></semantics></math>，猜最优代价是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">P x^2</annotation></semantics></math>，代入得：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><msup><mi>x</mi><mn>2</mn></msup><mo>=</mo><munder><mo>min</mo><mi>u</mi></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mspace width="0.167em"></mspace><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>u</mi><mn>2</mn></msup><mo>+</mo><mi>P</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>+</mo><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mspace width="0.167em"></mspace><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">P x^2 = \min_u \bigl[\,x^2 + u^2 + P (x+u)^2\,\bigr]</annotation></semantics></math></p>
+<p>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math>
+求导等于
+0：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>u</mi><mo>+</mo><mn>2</mn><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>+</mo><mi>u</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">2u + 2P(x+u) = 0</annotation></semantics></math>，得
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mo>−</mo><mfrac displaystyle="true"><mi>P</mi><mrow><mn>1</mn><mo>+</mo><mi>P</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>x</mi></mrow><annotation encoding="application/x-tex">u = -\dfrac{P}{1+P}\,x</annotation></semantics></math>。代回去，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>1</mn><mo>+</mo><mfrac displaystyle="true"><mi>P</mi><mrow><mn>1</mn><mo>+</mo><mi>P</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">P = 1 + \dfrac{P}{1+P}</annotation></semantics></math>。从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">P=1</annotation></semantics></math>
+开始反复代入，依次得到 1、1.5、1.6、1.615……最后停在 1.618。这就是一维的
+Riccati 方程，矩阵版见《数学讲义》定理 17.2。</p>
+<p>LQR
+能直接解出来，是因为系统是线性的、代价是二次的、模型已知。围棋三条里只满足“模型已知”，所以要用后面的办法。</p>
+<h1 data-number="4" id="放到围棋上数学变了四处"><span
+class="header-section-number">4</span> 放到围棋上，数学变了四处</h1>
+<table>
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 26%" />
+<col style="width: 46%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">一般情形</th>
+<th style="text-align: left;">围棋</th>
+<th style="text-align: left;">原因</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+取平均</td>
+<td style="text-align: left;">消失</td>
+<td style="text-align: left;">落子的结果是确定的，只有一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">每步都有奖励
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math></td>
+<td
+style="text-align: left;">只有终局有，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mo>±</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">z = \pm 1</annotation></semantics></math></td>
+<td style="text-align: left;">中途没有得分，只看最后输赢</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">折扣
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma &lt; 1</annotation></semantics></math></td>
+<td
+style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\gamma = 1</annotation></semantics></math></td>
+<td style="text-align: left;">棋局一定会结束，总和不会无穷大</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">一个决策者</td>
+<td style="text-align: left;">两个，利益相反</td>
+<td style="text-align: left;">我赢就是你输</td>
+</tr>
+</tbody>
+</table>
+<p>前三条直接代入，非终局时方括号里只剩
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V(s&#39;)</annotation></semantics></math>。</p>
+<p>第四条要小心。约定
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s)</annotation></semantics></math>
+永远站在<strong>轮到下棋的那一方</strong>看：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>
+是必赢，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>
+是必输。我下完一手到了
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>，轮到对手，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s&#39;)</annotation></semantics></math>
+说的是<strong>对手</strong>的好坏。双方利益相反，所以对我来说，这个局面值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">-v(s&#39;)</annotation></semantics></math>。于是：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>max</mo><mi>a</mi></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mo>−</mo><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">终局时 </mtext><mspace width="0.333em"></mspace></mrow><mi>v</mi><mo>=</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">v(s) = \max_a \bigl[-v(s&#39;)\bigr], \qquad \text{终局时 } v = z</annotation></semantics></math></p>
+<p>没有变的是骨架：<strong>现在的价值，由下一步的价值决定。</strong></p>
+<p><strong>手算。</strong>
+我有两手可选。下甲之后，对手有两种应法，对手眼里分别值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，对手当然选
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">甲后</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">v(\text{甲后}) = +1</annotation></semantics></math>，对我是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>。下乙之后，对手的两种应法都值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="normal">乙后</mtext><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">v(\text{乙后}) = -1</annotation></semantics></math>，对我是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">+1</annotation></semantics></math>。我选乙，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">v = +1</annotation></semantics></math>。</p>
+<h1 data-number="5" id="算不完就估计"><span
+class="header-section-number">5</span> 算不完，就估计</h1>
+<p>3×3 的棋盘小，可以从终局一路算回来，得到精确答案。9×9
+不行，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s&#39;)</annotation></semantics></math>
+只能估。</p>
+<p>最简单的办法：从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">s&#39;</annotation></semantics></math>
+随机下完很多局，取平均。不必存下所有结果，每来一个新结果
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+修正一点就行。设前
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math>
+次的平均是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>，那么：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mtext mathvariant="normal">新</mtext></msub><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>Q</mi><mo>+</mo><mi>z</mi></mrow><mi>N</mi></mfrac><mo>=</mo><mi>Q</mi><mo>+</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>Q</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Q_{\text{新}} = \frac{(N-1)\,Q + z}{N} = Q + \frac{1}{N}\,(z - Q)</annotation></semantics></math></p>
+<p>读作：<strong>新估计 = 旧估计 + 步长 ×（实际 − 预期）。</strong>
+这个样子以后会反复出现。</p>
+<p>这个办法有两个毛病，要分开看：</p>
+<ul>
+<li><strong>噪声。</strong> 试得少，平均值就晃。试
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+次，晃动的幅度大约按
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt N</annotation></semantics></math>
+缩小，想准 10 倍要多试 100
+倍。次数够多就能解决（大数定律，《数学讲义》定理 11.4）。</li>
+<li><strong>偏差。</strong> 它算的是“双方都乱下”的价值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mi>π</mi></msup><annotation encoding="application/x-tex">V^\pi</annotation></semantics></math>，不是“双方都下最好”的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mo>*</mo></msup><annotation encoding="application/x-tex">V^*</annotation></semantics></math>。<strong>试再多次也解决不了</strong>，要换的是下棋的方式。</li>
+</ul>
+<p>后面两节分别对付这两个毛病：搜索让下法变强，减小偏差；网络积累经验，减小噪声。</p>
+<h1 data-number="6" id="树搜索把次数花在刀刃上"><span
+class="header-section-number">6</span> 树搜索：把次数花在刀刃上</h1>
+<p>对每个局面的每个着法记三个数：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+试过几次，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+累计价值，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mi>W</mi><mi>/</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">Q = W/N</annotation></semantics></math>
+平均价值。每次模拟分三步。</p>
+<p><strong>第一步，选择。</strong>
+从当前局面往下走，每次选下面这个和最大的着法：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mo>arg</mo><munder><mo>max</mo><mi>a</mi></munder><mrow><mo stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><mi>Q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>c</mi><mspace width="0.167em"></mspace><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mfrac><msqrt><mrow><munder><mo>∑</mo><mi>b</mi></munder><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt><mrow><mn>1</mn><mo>+</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mspace width="0.167em"></mspace><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">a = \arg\max_a \left[\,Q(s,a) + c\,P(s,a)\,\frac{\sqrt{\sum_b N(s,b)}}{1+N(s,a)}\,\right]</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+大，说明目前成绩好。这是<strong>利用</strong>。</li>
+<li>后一项记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>。分母里有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">N(s,a)</annotation></semantics></math>，试得越多它越小；分子随总次数慢慢变大，冷落太久的着法会被重新想起。这是<strong>探索</strong>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P(s,a)</annotation></semantics></math>
+是先验，也就是网络的第一反应，让搜索先看更像样的着法。</li>
+</ul>
+<p><strong>第二步，展开并评估。</strong>
+走到没见过的局面，就停下来问网络：这里谁好（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>），想下哪里（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>）。</p>
+<p><strong>第三步，回传。</strong> 沿原路返回，更新每一层的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+和
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>。每上一层换一次边，所以乘一次
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，这就是上一节的那个负号。</p>
+<p><strong>手算。</strong> 总次数
+10，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mn>1.25</mn></mrow><annotation encoding="application/x-tex">c = 1.25</annotation></semantics></math>，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><msqrt><mn>10</mn></msqrt><mo>≈</mo><mn>3.95</mn></mrow><annotation encoding="application/x-tex">c\sqrt{10} \approx 3.95</annotation></semantics></math>。</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">着法</th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mn>3.95</mn><mspace width="0.167em"></mspace><mi>P</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U = 3.95\,P/(1+N)</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>+</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">Q+U</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">甲</td>
+<td style="text-align: right;">0.30</td>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.247</td>
+<td style="text-align: right;">0.547</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">乙</td>
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0.395</td>
+<td style="text-align: right;">0.495</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">丙</td>
+<td style="text-align: right;">−0.20</td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.395</td>
+<td style="text-align: right;">0.195</td>
+</tr>
+</tbody>
+</table>
+<p>这次选甲。如果甲再试 3 次、成绩还是 0.30，它的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+会降到约 0.20，轮到乙被选中。</p>
+<p>好的着法被访问得越来越多，差的着法在平均值里占的分量越来越小，于是平均值逐渐靠近最大值。<strong>搜索就是用“越来越偏心的平均”去近似贝尔曼方程里的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>max</mo><annotation encoding="application/x-tex">\max</annotation></semantics></math>。</strong></p>
+<p>搜索结束后，选访问次数最多的着法。用次数而不用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>，是因为只试过一两次的着法，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+可能碰巧很高。</p>
+<h1 data-number="7" id="神经网络把经验记下来"><span
+class="header-section-number">7</span> 神经网络：把经验记下来</h1>
+<p>搜索每一步都从头想，想完就忘。网络
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>θ</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>,</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_\theta(s) = (p, v)</annotation></semantics></math>
+把经验记在参数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+里：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+是想下哪里，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+是觉得谁会赢。</p>
+<h2 data-number="7.1" id="老师就是搜索自己"><span
+class="header-section-number">7.1</span> 老师就是搜索自己</h2>
+<p>让程序自己和自己下完一局，每个局面留下两个标准答案：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="false" form="prefix">|</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>b</mi></munder><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>z</mi><mo>=</mo><mo>±</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\pi(a|s) = \frac{N(s,a)}{\sum_b N(s,b)}, \qquad z = \pm 1</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+是搜索的结论，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+是这局最后的输赢（站在轮到方看）。然后让网络去拟合它们，也就是让下面这个<strong>损失</strong>变小：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><munder><mo>∑</mo><mi>a</mi></munder><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>log</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">l = (z - v)^2 - \sum_a \pi(a) \log p(a)</annotation></semantics></math></p>
+<h2 data-number="7.2" id="第一项为什么能让-v-变准"><span
+class="header-section-number">7.2</span> 第一项为什么能让
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+变准</h2>
+<p>假设同一个局面出现很多次，结果有赢有输。什么样的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+让平均平方误差最小？对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+求导，令它等于 0：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>d</mi><mrow><mi>d</mi><mi>v</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo>−</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mo>−</mo><mn>2</mn><mspace width="0.167em"></mspace><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>z</mi><mo>−</mo><mi>v</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mn>0</mn><mspace width="1.0em"></mspace><mo>⇒</mo><mspace width="1.0em"></mspace><mi>v</mi><mo>=</mo><mi>𝔼</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>z</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{d}{dv}\,\mathbb{E}[(z-v)^2] = -2\,\mathbb{E}[z - v] = 0 \quad\Rightarrow\quad v = \mathbb{E}[z]</annotation></semantics></math></p>
+<p>答案就是平均输赢，和上一节的取平均是同一件事（《数学讲义》定理
+10.4）。区别是网络会把相似的局面放在一起看，没见过的局面也能给出估计。</p>
+<h2 data-number="7.3" id="第二项的导数出奇地简单"><span
+class="header-section-number">7.3</span> 第二项的导数出奇地简单</h2>
+<p>网络先给每个着法一个分数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>a</mi></msub><annotation encoding="application/x-tex">x_a</annotation></semantics></math>，再用
+softmax
+变成概率：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>e</mi><msub><mi>x</mi><mi>a</mi></msub></msup><mi>/</mi><msub><mo>∑</mo><mi>c</mi></msub><msup><mi>e</mi><msub><mi>x</mi><mi>c</mi></msub></msup></mrow><annotation encoding="application/x-tex">p(a) = e^{x_a} / \sum_c e^{x_c}</annotation></semantics></math>。取对数：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>log</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>x</mi><mi>b</mi></msub><mo>−</mo><mo>log</mo><munder><mo>∑</mo><mi>c</mi></munder><msup><mi>e</mi><msub><mi>x</mi><mi>c</mi></msub></msup></mrow><annotation encoding="application/x-tex">\log p(b) = x_b - \log \sum_c e^{x_c}</annotation></semantics></math></p>
+<p>对
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>a</mi></msub><annotation encoding="application/x-tex">x_a</annotation></semantics></math>
+求导。第一项只有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><mi>a</mi></mrow><annotation encoding="application/x-tex">b = a</annotation></semantics></math>
+时是 1，否则是 0；第二项的导数是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><msub><mi>x</mi><mi>a</mi></msub></msup><mi>/</mi><msub><mo>∑</mo><mi>c</mi></msub><msup><mi>e</mi><msub><mi>x</mi><mi>c</mi></msub></msup></mrow><annotation encoding="application/x-tex">e^{x_a}/\sum_c e^{x_c}</annotation></semantics></math>，恰好是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p(a)</annotation></semantics></math>。代入
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>p</mi></msub><mo>=</mo><mo>−</mo><msub><mo>∑</mo><mi>b</mi></msub><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>log</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">l_p = -\sum_b \pi(b)\log p(b)</annotation></semantics></math>，并用上
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>b</mi></msub><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sum_b \pi(b) = 1</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><msub><mi>l</mi><mi>p</mi></msub></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mi>a</mi></msub></mrow></mfrac><mo>=</mo><mo>−</mo><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>b</mi></munder><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>b</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{\partial l_p}{\partial x_a} = -\pi(a) + \sum_b \pi(b)\,p(a) = p(a) - \pi(a)</annotation></semantics></math></p>
+<p>训练时朝导数的反方向走。搜索比网络更想下的着法，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>−</mo><mi>π</mi></mrow><annotation encoding="application/x-tex">p - \pi</annotation></semantics></math>
+是负的，分数就被推高；反之被压低。两者相等时，导数为 0，不再变化。</p>
+<h2 data-number="7.4" id="为什么会越来越强"><span
+class="header-section-number">7.4</span> 为什么会越来越强</h2>
+<p>搜索从网络的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+出发，又往前看了几十到几百步，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+通常比
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+强。网络追上
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>
+之后，下一轮搜索的起点更高，得到更强的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>π</mi><annotation encoding="application/x-tex">\pi</annotation></semantics></math>。如此循环：</p>
+<blockquote>
+<p>网络 → 搜索变强 → 更好的棋谱 → 网络变强 → ……</p>
+</blockquote>
+<p>“通常”两个字很重要。这里没有一定变强的保证，所以必须实测，见第 9
+节。</p>
+<h1 data-number="8" id="反向传播导数怎么传回去"><span
+class="header-section-number">8</span> 反向传播：导数怎么传回去</h1>
+<p>网络的每一层都是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><mi>X</mi><mi>W</mi><mo>+</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">Y = XW + b</annotation></semantics></math>，层与层之间加一个
+ReLU（负数变 0）。训练要知道每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+往哪边调，也就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∂</mi><mi>l</mi><mi>/</mi><mi>∂</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">\partial l/\partial W</annotation></semantics></math>。</p>
+<p>假设已经知道损失对这一层输出的导数，记作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">dY</annotation></semantics></math>。链式法则给出：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>W</mi><mo>=</mo><msup><mi>X</mi><mi>𝖳</mi></msup><mspace width="0.167em"></mspace><mi>d</mi><mi>Y</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>d</mi><mi>X</mi><mo>=</mo><mi>d</mi><mi>Y</mi><mspace width="0.167em"></mspace><msup><mi>W</mi><mi>𝖳</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>d</mi><mi>b</mi><mo>=</mo><mi>d</mi><mi>Y</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> 按列求和</mtext></mrow></mrow><annotation encoding="application/x-tex">dW = X^{\mathsf T}\, dY, \qquad dX = dY\, W^{\mathsf T}, \qquad db = dY \text{ 按列求和}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>W</mi></mrow><annotation encoding="application/x-tex">dW</annotation></semantics></math>
+用来更新这一层，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>X</mi></mrow><annotation encoding="application/x-tex">dX</annotation></semantics></math>
+就是前一层的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>Y</mi></mrow><annotation encoding="application/x-tex">dY</annotation></semantics></math>，继续往前传。经过
+ReLU 时，输入为负的位置导数是 0。</p>
+<p><strong>验证一个元素。</strong>
+只看标量：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mi>x</mi><mi>w</mi></mrow><annotation encoding="application/x-tex">y = xw</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+增加一点点，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+增加
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+倍，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>l</mi><annotation encoding="application/x-tex">l</annotation></semantics></math>
+增加
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>⋅</mo><mi>d</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">x\cdot dy</annotation></semantics></math>
+倍，所以
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>w</mi><mo>=</mo><mi>x</mi><mo>⋅</mo><mi>d</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">dw = x\cdot dy</annotation></semantics></math>。矩阵公式只是把所有这样的乘积排整齐。</p>
+<p>卷积也是这个公式：把每个点周围 3×3 的特征排成一行，当作
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+的一行，全棋盘共用同一个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>。所以在角上学到的棋形，换个地方也能用。</p>
+<p>本项目用原生 JavaScript 手写了这些公式，并用同样的参数和输入与
+PyTorch
+对照，梯度的相对误差约为十万分之一（单精度浮点数的正常水平）。</p>
+<h1 data-number="9" id="实测一小时能学到什么程度"><span
+class="header-section-number">9</span> 实测：一小时能学到什么程度</h1>
+<p><strong>设置。</strong> 9×9 棋盘，中国规则，黑贴 7.5。网络是 9
+层卷积，79,396 个参数。四分之一的手搜索 100 次并用来训练，其余搜索 20
+次快速下过。损失里多加了一项“每个点最后归谁”，因为一局只有一个输赢，却有
+81 个归属，信号多得多（做法来自 KataGo）。</p>
+<p><strong>算力。</strong> 4 核云端 CPU，没有显卡，60 分钟，约 4,300
+局自我对弈，平均每秒约 3,400 次模拟。作为对比，AlphaGo Zero 的 3
+天版本用了 490 万局，每手 1,600 次模拟。</p>
+<p>用练满 60 分钟的版本测试，两边轮流执黑，共 320 局：</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">对手</th>
+<th style="text-align: left;">它每手想</th>
+<th style="text-align: left;">结果</th>
+<th style="text-align: left;">胜率的 95% 区间</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">随机乱下</td>
+<td style="text-align: left;">只凭直觉，不搜索</td>
+<td style="text-align: left;">40 胜 0 负</td>
+<td style="text-align: left;">91%–100%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">纯树搜索，200 次</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">40 胜 0 负</td>
+<td style="text-align: left;">91%–100%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">纯树搜索，1,000 次</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">40 胜 0 负</td>
+<td style="text-align: left;">91%–100%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">自己，练 5 分钟</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">20 胜 0 负</td>
+<td style="text-align: left;">84%–100%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">自己，练 10 分钟</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">20 胜 0 负</td>
+<td style="text-align: left;">84%–100%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">自己，练 20 分钟</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">40 胜 0 负</td>
+<td style="text-align: left;">91%–100%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">自己，练 40 分钟</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">30 胜 10 负</td>
+<td style="text-align: left;">60%–86%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">GNU Go 级别 1</td>
+<td style="text-align: left;">200 次</td>
+<td style="text-align: left;">17 胜 23 负</td>
+<td style="text-align: left;">29%–58%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">GNU Go 级别 1</td>
+<td style="text-align: left;">800 次</td>
+<td style="text-align: left;">14 胜 6 负</td>
+<td style="text-align: left;">48%–85%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">GNU Go 级别 10</td>
+<td style="text-align: left;">800 次</td>
+<td style="text-align: left;">8 胜 12 负</td>
+<td style="text-align: left;">22%–61%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>能说明什么。</strong></p>
+<ul>
+<li>学习确实起了作用。不搜索、只凭第一反应，就能全胜随机；只用五分之一的搜索次数，也能全胜纯树搜索。</li>
+<li>一小时后，它和 GNU Go 级别 1 互有胜负。GNU Go
+是用传统方法写的开源程序，级别 10 是它的默认级别。</li>
+<li>搜索仍然有用。同一个网络，每手从 200 次加到 800 次，对级别 1
+的成绩从 17/40 变成
+14/20。不过局数不多，两者的区间有重叠，这个差别还不能算确定。</li>
+</ul>
+<p><strong>不能说明什么。</strong></p>
+<ul>
+<li>对 GNU Go 的局数少，区间很宽，“和级别 10
+差不多”这样的话还说不出来。</li>
+<li>对早期的自己大胜，只说明进步大，不能换算成人类段位。</li>
+<li>只训练了一次。换个随机种子会差多少，还没有测。</li>
+<li>9×9 上一小时能做到，不代表 19×19
+也行，后者的搜索和网络都要大得多。</li>
+</ul>
+<h1 data-number="10" id="alphagoalphago-zero-和-alphazero"><span
+class="header-section-number">10</span> AlphaGo、AlphaGo Zero 和
+AlphaZero</h1>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: left;">AlphaGo（2016）</th>
+<th style="text-align: left;">AlphaGo Zero（2017）</th>
+<th style="text-align: left;">AlphaZero（2017）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">起点</td>
+<td style="text-align: left;">先学人类棋谱</td>
+<td style="text-align: left;">从零开始</td>
+<td style="text-align: left;">从零开始</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">网络</td>
+<td style="text-align: left;">策略、价值分开</td>
+<td style="text-align: left;">合成一个</td>
+<td style="text-align: left;">合成一个</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">叶子怎么估</td>
+<td style="text-align: left;">价值网络加随机下完</td>
+<td style="text-align: left;">只用网络</td>
+<td style="text-align: left;">只用网络</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">换新网络</td>
+<td style="text-align: left;">与早期版本对弈来训练</td>
+<td style="text-align: left;">赢 55% 以上才换</td>
+<td style="text-align: left;">一直更新，不比赛</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">棋种</td>
+<td style="text-align: left;">围棋</td>
+<td style="text-align: left;">围棋</td>
+<td style="text-align: left;">围棋、国际象棋、将棋</td>
+</tr>
+</tbody>
+</table>
+<p>本项目最接近 AlphaZero：从零开始，持续更新。不同的是仍利用了棋盘的 8
+种对称，并多了一项归属预测。</p>
+<h1 data-number="11" id="练习"><span
+class="header-section-number">11</span> 练习</h1>
+<ol type="1">
+<li>奖励依次是
+2、0、4，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\gamma = 0.5</annotation></semantics></math>，求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>，并用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>t</mi></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>γ</mi><msub><mi>G</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">G_t = r_{t+1} + \gamma G_{t+1}</annotation></semantics></math>
+再算一遍。</li>
+<li>已经试了 4 次，平均 0.5，第 5 次结果是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，新的平均是多少？</li>
+<li>轮到我下，三个着法之后的
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s&#39;)</annotation></semantics></math>
+分别是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.2</mn><annotation encoding="application/x-tex">0.2</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">-0.6</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.9</mn><annotation encoding="application/x-tex">0.9</annotation></semantics></math>。我该选哪个，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v(s)</annotation></semantics></math>
+是多少？</li>
+<li>某个局面
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.7</mn><mo>,</mo><mn>0.2</mn><mo>,</mo><mn>0.1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p = (0.7, 0.2, 0.1)</annotation></semantics></math>，搜索给出
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.2</mn><mo>,</mo><mn>0.7</mn><mo>,</mo><mn>0.1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\pi = (0.2, 0.7, 0.1)</annotation></semantics></math>。三个分数各会往哪边走？</li>
+<li>如果回传时忘了乘
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>，搜索会下出什么样的棋？</li>
+</ol>
+<p><strong>答案。</strong></p>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>0.25</mn><mo>×</mo><mn>4</mn><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">2 + 0 + 0.25\times 4 = 3</annotation></semantics></math>；后往前算：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>4</mn><annotation encoding="application/x-tex">4</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>4</mn><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">0 + 0.5\times 4 = 2</annotation></semantics></math>，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>+</mo><mn>0.5</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">2 + 0.5\times 2 = 3</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>−</mo><mn>1</mn><mo>−</mo><mn>0.5</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>5</mn><mo>=</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">0.5 + (-1 - 0.5)/5 = 0.2</annotation></semantics></math>。</li>
+<li>对我分别是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">-0.2</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.6</mn><annotation encoding="application/x-tex">0.6</annotation></semantics></math>、<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">-0.9</annotation></semantics></math>，选第二个，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">v(s) = 0.6</annotation></semantics></math>。</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>−</mo><mi>π</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.5</mn><mo>,</mo><mo>−</mo><mn>0.5</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p - \pi = (0.5, -0.5, 0)</annotation></semantics></math>。第一个降低，第二个升高，第三个不变。</li>
+<li>它会以为对手在帮自己，专挑“对手配合才成立”的着法。</li>
+</ol>
+<h1 data-number="12" id="参考"><span
+class="header-section-number">12</span> 参考</h1>
+<ul>
+<li>伯克利 CS188，<a
+href="https://inst.eecs.berkeley.edu/~cs188/sp24/assets/notes/cs188-sp24-note17.pdf">Note
+17：马尔可夫决策过程</a>，<a
+href="https://inst.eecs.berkeley.edu/~cs188/sp24/assets/notes/cs188-sp24-note06.pdf">Note
+6：蒙特卡洛树搜索</a></li>
+<li>Lilian Weng，<a
+href="https://lilianweng.github.io/posts/2018-02-19-rl-overview/">A
+(Long) Peek into Reinforcement Learning</a></li>
+<li>Silver 等，2017，<a
+href="https://eclass.uoa.gr/modules/document/file.php/DI437/agz_unformatted_nature.pdf">Mastering
+the game of Go without human knowledge</a></li>
+<li>Silver 等，2017，<a
+href="https://arxiv.org/pdf/1712.01815">Mastering Chess and Shogi by
+Self-Play with a General Reinforcement Learning Algorithm</a></li>
+<li>David Wu，2019，<a
+href="https://arxiv.org/pdf/1902.10565">Accelerating Self-Play Learning
+in Go</a></li>
+<li><a
+href="https://github.com/Iris-Orion/onemorethink/blob/main/math/math.pdf">《线性代数与概率论基础》</a></li>
+</ul>
+</main></body></html>

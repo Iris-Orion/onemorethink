@@ -1,0 +1,5 @@
+\usepackage[dvipsnames]{xcolor}
+\setCJKmainfont{Noto Serif CJK SC}\setCJKsansfont{Noto Sans CJK SC}\setCJKmonofont{Noto Sans CJK SC}
+\ctexset{section/format=\Large\bfseries\raggedright}
+\AtBeginDocument{\hypersetup{pdfauthor={}}}
+\usepackage{needspace,etoolbox}\pretocmd{\section}{\needspace{9\baselineskip}}{}{}

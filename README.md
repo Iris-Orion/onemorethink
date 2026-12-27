@@ -31,3 +31,9 @@ Setup and enjoy evolving with super Intelligence.
 电流环、速度环、FOC、角度估计和上电调试，以及电机的极限怎样影响平衡机器人，带推导、练习和交互图。
 
 [在线阅读](https://iris-orion.github.io/onemorethink/motor-control/) · [PDF](motor-control/motor-control.pdf) · [说明](motor-control/README.md)
+
+## 用 9×9 围棋学强化学习
+
+从零自学的 AlphaZero，全部用原生 JavaScript：和它下棋，看它怎么变强，在浏览器里现场训练，附理论推导。
+
+在线查看：https://iris-orion.github.io/onemorethink/rl-handbook/go9/ · [在线讲义](https://iris-orion.github.io/onemorethink/rl-handbook/go9/handout.html) · [PDF](rl-handbook/go9/handout.pdf) · [说明](rl-handbook/go9/README.md)
