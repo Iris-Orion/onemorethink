@@ -105,7 +105,24 @@ ol{padding-left:1.4em}li{margin-bottom:10px;max-width:40em}a{color:inherit;text-
     return (n, k, False, -c, t + 1), t + 1 &gt;= CAP</pre></details></div>
 <div><div id="b1"></div><p class="now" id="n1"></p><div id="c1"></div><pre class="out" id="o1"></pre></div></div></div></section>
 
-
+<section class="band" id="step2"><div class="in"><h2>第 2 步：直接解方程，得到标准答案</h2>
+<div class="two"><div><p>3×3 小到可以把方程真的解出来：先给所有终局打分，再一手一手往回算，每次取 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>max</mo><mi>a</mi></msub><mrow><mo stretchy="true" form="prefix">[</mo><mo>−</mo><mi>v</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\max_a[-v(s&#39;)]</annotation></semantics></math>。</p>
+<p>结论：<b>只有下正中间（天元）能赢</b>，其他首手全输。后面每一步学得对不对，都和它比。</p>
+<p class="soft">检查：程序数出的不同棋盘有 <span id="nb2"></span> 种，与已知的 3×3 合法局面数 12675 一致。最优数子差与手数上限的奇偶有关：换成 23 或 25 手时，边上的首手由 3 变成 4，恰好过了贴目线。所以这份答案只对“24 手上限”这套规则成立。</p>
+<details open><summary>核心代码：<code>step2_solve.py</code></summary><pre>def solve(final, cap=CAP):
+    &quot;&quot;&quot;final[i] = 若在状态 i 终局，轮到方的得分。返回 V[t, i] 和 Q[t, i, a]。&quot;&quot;&quot;
+    idx, keys, T = TABLE
+    ok = T &gt;= 0
+    passed = np.array([k[2] for k in keys])
+    V = np.zeros((cap + 1, len(keys))); V[cap] = final
+    Q = np.full((cap, len(keys), A), -np.inf)
+    for t in range(cap - 1, -1, -1):
+        nxt = np.where(ok, -V[t + 1][T], -np.inf)
+        end = np.where(passed, -final[T[:, PASS]], nxt[:, PASS])   # 连续两停，终局
+        nxt[:, PASS] = end
+        Q[t] = nxt; V[t] = nxt.max(1)
+    return V, Q</pre></details></div>
+<div><div id="b2"></div><p class="now">双方都下最好时，黑棋最后多几子</p><p class="pass" id="p2"></p><pre class="out" id="o2"></pre></div></div></div></section>
 
 
 
@@ -151,7 +168,8 @@ const val9=a=>a.map((v,i)=>`${NM[i]} ${v}`).join('  ');
 if(T.step1){const F=T.step1.frames;player($('c1'),F.length,'第几手',i=>{const f=F[i];board($('b1'),{stones:f.b,last:f.a});
  $('n1').textContent=i?`第 ${i} 手：${f.who>0?'黑':'白'}${f.a==='停'?'停一手':' '+f.a}`:'空盘，轮到黑棋';
  $('o1').textContent=`棋盘 = [${f.b}]\n合法动作数 = ${f.n}`+(i?`\n数子差（黑−白） = ${f.area}`:'')+(i===F.length-1?`\n终局，黑方奖励 z = ${sg(T.step1.z,0)}`:'')},4)}
-
+if(T.step2){const t=T.step2;$('nb2').textContent=t.boards;board($('b2'),{val:t.margin,txt:v=>sg(v,0),max:9,signed:1});$('p2').textContent=`停一手：${sg(t.margin[9],0)}`;
+ $('o2').textContent=`状态数 = ${t.states}\n数子差 = ${val9(t.margin)}\n胜负 v = ${val9(t.win)}`}
 
 
 
